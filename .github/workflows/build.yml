@@ -27,8 +27,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p app/src/main/java/com/iwt/minifriend app/src/main/res/values app/src/main/res/drawable
-          cat > "settings.gradle" <<'MF_SOURCE_1_EOF'
+          mkdir -p "app" "app/src/main" "app/src/main/res/values" "app/src/main/res/drawable" "app/src/main/java/com/iwt/minifriend" "app/src/main/res/xml" "app/src/main/res/layout"
+          cat > "settings.gradle" <<'MF_V2_SOURCE_1_EOF'
           pluginManagement {
               repositories {
                   google()
@@ -45,17 +45,17 @@ jobs:
           }
           rootProject.name = "MiniFriend"
           include ':app'
-          MF_SOURCE_1_EOF
-          cat > "build.gradle" <<'MF_SOURCE_2_EOF'
+          MF_V2_SOURCE_1_EOF
+          cat > "build.gradle" <<'MF_V2_SOURCE_2_EOF'
           plugins {
               id 'com.android.application' version '8.7.3' apply false
           }
-          MF_SOURCE_2_EOF
-          cat > "gradle.properties" <<'MF_SOURCE_3_EOF'
+          MF_V2_SOURCE_2_EOF
+          cat > "gradle.properties" <<'MF_V2_SOURCE_3_EOF'
           org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
           android.useAndroidX=false
-          MF_SOURCE_3_EOF
-          cat > "app/build.gradle" <<'MF_SOURCE_4_EOF'
+          MF_V2_SOURCE_3_EOF
+          cat > "app/build.gradle" <<'MF_V2_SOURCE_4_EOF'
           plugins {
               id 'com.android.application'
           }
@@ -66,37 +66,39 @@ jobs:
                   applicationId 'com.iwt.minifriend'
                   minSdk 26
                   targetSdk 34
-                  versionCode 1
-                  versionName '1.0'
+                  versionCode 2
+                  versionName '2.0'
               }
               compileOptions {
                   sourceCompatibility JavaVersion.VERSION_17
                   targetCompatibility JavaVersion.VERSION_17
               }
           }
-          MF_SOURCE_4_EOF
-          cat > "app/src/main/AndroidManifest.xml" <<'MF_SOURCE_5_EOF'
+          MF_V2_SOURCE_4_EOF
+          cat > "app/src/main/AndroidManifest.xml" <<'MF_V2_SOURCE_5_EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <application
-                  android:allowBackup="false"
-                  android:label="Mini Friend"
-                  android:icon="@drawable/ic_friend"
-                  android:theme="@style/AppTheme"
-                  android:supportsRtl="true">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true"
-                      android:screenOrientation="portrait">
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+              <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+              <application android:allowBackup="false" android:label="Mini Friend"
+                  android:icon="@drawable/ic_friend" android:theme="@style/AppTheme" android:supportsRtl="true">
+                  <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN"/>
                           <category android:name="android.intent.category.LAUNCHER"/>
                       </intent-filter>
                   </activity>
+                  <receiver android:name=".ReminderReceiver" android:exported="false">
+                      <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter>
+                  </receiver>
+                  <receiver android:name=".FriendWidget" android:label="Mini Friend 2×2" android:exported="false">
+                      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+                      <meta-data android:name="android.appwidget.provider" android:resource="@xml/friend_widget_info"/>
+                  </receiver>
               </application>
           </manifest>
-          MF_SOURCE_5_EOF
-          cat > "app/src/main/res/values/styles.xml" <<'MF_SOURCE_6_EOF'
+          MF_V2_SOURCE_5_EOF
+          cat > "app/src/main/res/values/styles.xml" <<'MF_V2_SOURCE_6_EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
               <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
@@ -110,372 +112,241 @@ jobs:
                   <item name="android:windowActionModeOverlay">true</item>
               </style>
           </resources>
-          MF_SOURCE_6_EOF
-          cat > "app/src/main/res/drawable/ic_friend.xml" <<'MF_SOURCE_7_EOF'
+          MF_V2_SOURCE_6_EOF
+          cat > "app/src/main/res/drawable/ic_friend.xml" <<'MF_V2_SOURCE_7_EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
               <path android:fillColor="#272349" android:pathData="M0,0h108v108h-108z"/>
-              <path android:fillColor="#A98BFA" android:pathData="M16,57 C16,34 34,24 54,24 C74,24 92,34 92,57 C92,78 77,88 54,88 C31,88 16,78 16,57 Z"/>
-              <path android:fillColor="#EBDFFF" android:pathData="M35,29 Q32,13 44,16 Q49,19 50,27 M60,27 Q63,13 73,16 Q79,20 74,30"/>
-              <path android:fillColor="#30234B" android:pathData="M34,49a5,7 0,1 0,10 0a5,7 0,1 0,-10 0 M64,49a5,7 0,1 0,10 0a5,7 0,1 0,-10 0 M45,66 Q54,74 63,66 Q54,79 45,66"/>
+              <path android:fillColor="#B49AFF" android:pathData="M32,73 Q54,55 76,73 L83,102 L25,102 Z"/>
+              <path android:fillColor="#FFD5BD" android:pathData="M18,47 C18,24 33,17 54,17 C75,17 90,24 90,47 C90,70 76,82 54,82 C32,82 18,70 18,47 Z"/>
+              <path android:fillColor="#6BB5E8" android:pathData="M16,47 L13,29 L25,31 L19,17 L34,21 L42,7 L52,17 L67,7 L75,21 L90,16 L95,35 L91,52 L80,43 L71,26 L63,44 L48,31 L37,47 L30,34 Z"/>
+              <path android:fillColor="#29324A" android:pathData="M34,49a5,7 0,1 0,10 0a5,7 0,1 0,-10 0 M64,49a5,7 0,1 0,10 0a5,7 0,1 0,-10 0 M46,65 Q54,72 62,65 Q54,77 46,65"/>
               <path android:fillColor="#FFB2C7" android:pathData="M25,61a7,4 0,1 0,14 0a7,4 0,1 0,-14 0 M69,61a7,4 0,1 0,14 0a7,4 0,1 0,-14 0"/>
           </vector>
-          MF_SOURCE_7_EOF
-          cat > "app/src/main/java/com/iwt/minifriend/FriendState.java" <<'MF_SOURCE_8_EOF'
+          MF_V2_SOURCE_7_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/FriendState.java" <<'MF_V2_SOURCE_8_EOF'
           package com.iwt.minifriend;
           
           import android.content.Context;
           import android.content.SharedPreferences;
           
           final class FriendState {
-              static final int CUSTOM = 4;
               final SharedPreferences prefs;
-              boolean created;
-              String name = "";
-              int avatar, personality, room, xp;
-              float food = 85, energy = 85, mood = 85, clean = 85;
-              long last;
-          
+              boolean created, notifications=true, useSprite=false;
+              String name="", lastNote="";
+              int personality, room, xp, hair, outfit;
+              float food=85, energy=85, mood=85, clean=85;
+              long last, lastTap, lastNoteTime;
               FriendState(Context context) {
-                  prefs = context.getSharedPreferences("mini_friend", Context.MODE_PRIVATE);
-                  created = prefs.getBoolean("created", false);
-                  name = prefs.getString("name", "");
-                  avatar = Math.max(0, Math.min(4, prefs.getInt("avatar", 0)));
-                  personality = Math.max(0, Math.min(3, prefs.getInt("personality", 0)));
-                  room = Math.max(0, Math.min(2, prefs.getInt("room", 0)));
-                  xp = Math.max(0, prefs.getInt("xp", 0));
-                  food = clamp(prefs.getFloat("food", 85));
-                  energy = clamp(prefs.getFloat("energy", 85));
-                  mood = clamp(prefs.getFloat("mood", 85));
-                  clean = clamp(prefs.getFloat("clean", 85));
-                  last = prefs.getLong("last", System.currentTimeMillis());
+                  prefs=context.getSharedPreferences("mini_friend",Context.MODE_PRIVATE);
+                  created=prefs.getBoolean("created",false);
+                  name=prefs.getString("name","");
+                  personality=Math.max(0,Math.min(3,prefs.getInt("personality",0)));
+                  room=Math.max(0,Math.min(2,prefs.getInt("room",0)));
+                  xp=Math.max(0,Math.min(999999,prefs.getInt("xp",0)));
+                  hair=StyleCatalog.limit(prefs.getInt("hair",0));
+                  outfit=StyleCatalog.limit(prefs.getInt("outfit",0));
+                  if(!StyleCatalog.unlocked(hair,level()))hair=0;
+                  if(!StyleCatalog.unlocked(outfit,level()))outfit=0;
+                  food=clamp(prefs.getFloat("food",85));
+                  energy=clamp(prefs.getFloat("energy",85));
+                  mood=clamp(prefs.getFloat("mood",85));
+                  clean=clamp(prefs.getFloat("clean",85));
+                  last=prefs.getLong("last",System.currentTimeMillis());
+                  lastTap=prefs.getLong("lastTap",0);
+                  lastNote=prefs.getString("lastNote","");
+                  lastNoteTime=prefs.getLong("lastNoteTime",0);
+                  notifications=prefs.getBoolean("notifications",true);
+                  useSprite=prefs.getBoolean("useSprite",false);
                   advance();
               }
-          
-              static float clamp(float value) {
-                  return Math.max(0, Math.min(100, value));
-              }
-          
-              void advance() {
-                  long now = System.currentTimeMillis();
-                  if (created) {
-                      double hours = Math.max(0, Math.min(72, (now - last) / 3600000.0));
-                      food = clamp(food - (float)(5.0 * hours));
-                      energy = clamp(energy - (float)(3.0 * hours));
-                      mood = clamp(mood - (float)(2.5 * hours));
-                      clean = clamp(clean - (float)(3.0 * hours));
+              static float clamp(float v){return Math.max(0,Math.min(100,v));}
+              void advance(){
+                  long now=System.currentTimeMillis();
+                  if(created){
+                      double h=Math.max(0,Math.min(72,(now-last)/3600000.0));
+                      food=clamp(food-(float)(5*h));
+                      energy=clamp(energy-(float)(3*h));
+                      mood=clamp(mood-(float)(2.5*h));
+                      clean=clamp(clean-(float)(3*h));
                   }
-                  last = now;
+                  last=now;
               }
-          
-              int level() { return 1 + xp / 60; }
-          
-              int expression() {
-                  if (energy < 25) return 1;
-                  if (mood < 30 || food < 25 || clean < 20) return 2;
-                  return 0;
+              int level(){return 1+xp/60;}
+              void gain(int a){xp=Math.min(999999,xp+Math.max(0,a));}
+              int expression(){
+                  if(energy<25)return 1;
+                  if(mood<20)return 4;
+                  if(mood<45||food<25||clean<25)return 2;
+                  if(mood>=75)return 0;
+                  return 3;
               }
-          
-              String need() {
-                  if (food < 25) return "Очень хочется перекусить…";
-                  if (energy < 25) return "Я немного устал.";
-                  if (clean < 25) return "Хочу умыться!";
-                  if (mood < 30) return "Побудь со мной, пожалуйста.";
-                  if (mood >= 80) return "Сегодня отличный день!";
+              String emotion(){
+                  switch(expression()){
+                      case 1:return "Устал";
+                      case 2:return "Грустный";
+                      case 4:return "Недоволен";
+                      case 0:return "Радостный";
+                      default:return "Спокойный";
+                  }
+              }
+              String need(){
+                  if(food<25)return "Проголодался. Накорми меня?";
+                  if(energy<25)return "Я немного устал.";
+                  if(clean<25)return "Хочу умыться!";
+                  if(mood<45)return "Побудь со мной, пожалуйста.";
+                  if(mood>=80)return "Сегодня отличный день!";
                   return "Мне хорошо рядом с тобой.";
               }
-          
-              void gain(int amount) {
-                  xp = Math.min(999999, xp + Math.max(0, amount));
+              String reminderText(){
+                  if(food<40||energy<30||clean<35||mood<45)return need();
+                  String[] notes={"Привет! Как твоё настроение?","Заглядывай, поболтаем.","Слышь, друг, не пропадай!","Я тут. Просто хотел поздороваться."};
+                  return notes[personality];
               }
-          
-              String care(int action) {
+              boolean touch(){
                   advance();
-                  switch (action) {
+                  long now=System.currentTimeMillis();
+                  if(now-lastTap<20000)return false;
+                  lastTap=now;
+                  if(mood<99){mood=clamp(mood+2);gain(1);}
+                  return true;
+              }
+              String care(int action){
+                  advance();
+                  switch(action){
                       case 0:
-                          if (food >= 99) return "Спасибо, я уже наелся!";
-                          food = clamp(food + 26);
-                          mood = clamp(mood + 4);
-                          gain(5);
-                          return "М-м-м, очень вкусно!";
+                          if(food>=99)return "Спасибо, я уже наелся!";
+                          food=clamp(food+26);mood=clamp(mood+4);gain(5);return "М-м-м, очень вкусно!";
                       case 1:
-                          if (energy >= 99) return "Я уже полон сил!";
-                          energy = clamp(energy + 35);
-                          gain(4);
-                          return "Отдохнул. Теперь можно веселиться!";
+                          if(energy>=99)return "Я уже полон сил!";
+                          energy=clamp(energy+35);gain(4);return "Отдохнул. Теперь можно веселиться!";
                       case 2:
-                          if (clean >= 99) return "Я уже чистенький!";
-                          clean = clamp(clean + 35);
-                          mood = clamp(mood + 5);
-                          gain(4);
-                          return "Теперь я как новенький!";
+                          if(clean>=99)return "Я уже чистенький!";
+                          clean=clamp(clean+35);mood=clamp(mood+5);gain(4);return "Теперь я как новенький!";
                       default:
-                          if (energy < 10 || food < 10) return "Сначала немного поедим или отдохнём.";
-                          if (mood >= 99) return "Я и так счастлив!";
-                          mood = clamp(mood + 20);
-                          energy = clamp(energy - 8);
-                          food = clamp(food - 5);
-                          gain(6);
-                          return "Вот это было весело!";
+                          if(energy<10||food<10)return "Сначала поедим или отдохнём.";
+                          if(mood>=99)return "Я и так счастлив!";
+                          mood=clamp(mood+20);energy=clamp(energy-8);food=clamp(food-5);gain(6);return "Вот это было весело!";
                   }
               }
-          
-              boolean canPlay() {
-                  advance();
-                  return energy >= 10 && food >= 10;
+              boolean canPlay(){advance();return energy>=10&&food>=10;}
+              void finishGame(int score){
+                  advance();mood=clamp(mood+8+score);energy=clamp(energy-10);
+                  food=clamp(food-6);gain(score*2);
               }
-          
-              void finishGame(int score) {
-                  advance();
-                  mood = clamp(mood + 8 + score);
-                  energy = clamp(energy - 10);
-                  food = clamp(food - 6);
-                  gain(score * 2);
+              void save(){
+                  prefs.edit().putBoolean("created",created).putString("name",name)
+                      .putInt("personality",personality).putInt("room",room)
+                      .putInt("xp",xp).putInt("hair",hair).putInt("outfit",outfit)
+                      .putFloat("food",food).putFloat("energy",energy).putFloat("mood",mood)
+                      .putFloat("clean",clean).putLong("last",last).putLong("lastTap",lastTap)
+                      .putBoolean("notifications",notifications).putBoolean("useSprite",useSprite)
+                      .putString("lastNote",lastNote).putLong("lastNoteTime",lastNoteTime).apply();
               }
-          
-              void save() {
-                  prefs.edit().putBoolean("created", created)
-                      .putString("name", name).putInt("avatar", avatar)
-                      .putInt("personality", personality).putInt("room", room)
-                      .putInt("xp", xp).putFloat("food", food)
-                      .putFloat("energy", energy).putFloat("mood", mood)
-                      .putFloat("clean", clean).putLong("last", last).apply();
-              }
-          
-              void reset() {
+              void reset(){
                   prefs.edit().clear().apply();
-                  created = false;
-                  name = "";
-                  avatar = personality = room = xp = 0;
-                  food = energy = mood = clean = 85;
-                  last = System.currentTimeMillis();
+                  created=false;name="";personality=room=xp=hair=outfit=0;
+                  food=energy=mood=clean=85;last=System.currentTimeMillis();lastTap=0;
+                  lastNote="";lastNoteTime=0;notifications=true;useSprite=false;
               }
           }
-          MF_SOURCE_8_EOF
-          cat > "app/src/main/java/com/iwt/minifriend/PetScene.java" <<'MF_SOURCE_9_EOF'
+          MF_V2_SOURCE_8_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/PetScene.java" <<'MF_V2_SOURCE_9_EOF'
           package com.iwt.minifriend;
           
           import android.content.Context;
           import android.graphics.*;
+          import android.os.SystemClock;
           import android.view.View;
           
           final class PetScene extends View {
-              private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-              private int avatar, room, expression;
-              private Bitmap photo;
-              private static final int[][] PALETTES = {
-                  {0xff272449, 0xff43365d, 0xff1d203b, 0xff7763aa, 0xffb49bff},
-                  {0xff25473f, 0xff356257, 0xff142e2c, 0xff609d87, 0xffa0e9ce},
-                  {0xff472d46, 0xff654153, 0xff2e2034, 0xffa26b83, 0xffffb6a4}
+              private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+              private int hair,outfit,room,expression,action=ChibiArt.IDLE;
+              private Bitmap sprite;
+              private long started,until;
+              private static final int[][] PALETTES={
+                  {0xff272449,0xff43365d,0xff1d203b,0xff7763aa,0xffb49bff},
+                  {0xff25473f,0xff356257,0xff142e2c,0xff609d87,0xffa0e9ce},
+                  {0xff472d46,0xff654153,0xff2e2034,0xffa26b83,0xffffb6a4}
               };
-          
-              PetScene(Context context) {
-                  super(context);
-                  setLayerType(View.LAYER_TYPE_SOFTWARE, null);
-                  setContentDescription("Комната и персонаж");
+              PetScene(Context c){super(c);setContentDescription("Чиби в комнате");}
+              void setFriend(int hair,int outfit,int room,Bitmap sprite,int expression){
+                  this.hair=StyleCatalog.limit(hair);this.outfit=StyleCatalog.limit(outfit);
+                  this.room=Math.max(0,Math.min(2,room));this.sprite=sprite;this.expression=expression;invalidate();
               }
-          
-              void setFriend(int avatar, int room, Bitmap photo, int expression) {
-                  this.avatar = Math.max(0, Math.min(4, avatar));
-                  this.room = Math.max(0, Math.min(2, room));
-                  this.photo = photo;
-                  this.expression = expression;
-                  invalidate();
+              void animateAction(int action){
+                  this.action=action;started=SystemClock.uptimeMillis();until=started+1800;invalidate();
               }
-          
-              private void color(int c) {
-                  p.setShader(null);
-                  p.setStyle(Paint.Style.FILL);
-                  p.setColor(c);
+              @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)invalidate();}
+              private void color(int c){p.setShader(null);p.setColor(c);p.setStyle(Paint.Style.FILL);}
+              private void rounded(Canvas c,float l,float t,float r,float b,float rad,int col){color(col);c.drawRoundRect(l,t,r,b,rad,rad,p);}
+              private void oval(Canvas c,float l,float t,float r,float b,int col){color(col);c.drawOval(l,t,r,b,p);}
+              private void line(Canvas c,float x,float y,float a,float b,float width,int col){color(col);p.setStrokeWidth(width);p.setStrokeCap(Paint.Cap.ROUND);c.drawLine(x,y,a,b,p);}
+              private void star(Canvas c,float x,float y,float s,int col){
+                  Path path=new Path();path.moveTo(x,y-s);path.lineTo(x+s*.28f,y-s*.28f);path.lineTo(x+s,y);
+                  path.lineTo(x+s*.28f,y+s*.28f);path.lineTo(x,y+s);path.lineTo(x-s*.28f,y+s*.28f);
+                  path.lineTo(x-s,y);path.lineTo(x-s*.28f,y-s*.28f);path.close();color(col);c.drawPath(path,p);
               }
-          
-              private void rounded(Canvas c, float l, float t, float r, float b, float rad, int col) {
-                  color(col);
-                  c.drawRoundRect(l, t, r, b, rad, rad, p);
-              }
-          
-              private void oval(Canvas c, float l, float t, float r, float b, int col) {
-                  color(col);
-                  c.drawOval(l, t, r, b, p);
-              }
-          
-              private void line(Canvas c, float x1, float y1, float x2, float y2, float width, int col) {
-                  color(col);
-                  p.setStrokeWidth(width);
-                  p.setStrokeCap(Paint.Cap.ROUND);
-                  c.drawLine(x1, y1, x2, y2, p);
-              }
-          
-              private void triangle(Canvas c, float x1, float y1, float x2, float y2, float x3, float y3, int col) {
-                  Path path = new Path();
-                  path.moveTo(x1, y1); path.lineTo(x2, y2); path.lineTo(x3, y3); path.close();
-                  color(col);
-                  c.drawPath(path, p);
-              }
-          
-              private void star(Canvas c, float x, float y, float s, int col) {
-                  Path path = new Path();
-                  path.moveTo(x, y - s);
-                  path.lineTo(x + s * .28f, y - s * .28f);
-                  path.lineTo(x + s, y);
-                  path.lineTo(x + s * .28f, y + s * .28f);
-                  path.lineTo(x, y + s);
-                  path.lineTo(x - s * .28f, y + s * .28f);
-                  path.lineTo(x - s, y);
-                  path.lineTo(x - s * .28f, y - s * .28f);
-                  path.close(); color(col); c.drawPath(path, p);
-              }
-          
-              @Override protected void onDraw(Canvas c) {
-                  super.onDraw(c);
-                  float sx = getWidth() / 360f, sy = getHeight() / 240f;
-                  c.save();
-                  c.scale(sx, sy);
-                  Path clip = new Path();
-                  clip.addRoundRect(new RectF(0,0,360,240), 19,19, Path.Direction.CW);
-                  c.clipPath(clip);
-                  int[] a = PALETTES[room];
-                  p.setStyle(Paint.Style.FILL);
-                  p.setShader(new LinearGradient(0,0,340,240,a[0],a[1],Shader.TileMode.CLAMP));
-                  c.drawRect(0,0,360,240,p);
-                  p.setShader(null);
-          
-                  // Window and moon.
-                  rounded(c,22,22,120,112,12,0xff121a30);
-                  rounded(c,28,28,114,106,8,0xff202c49);
-                  oval(c,48,38,77,67,0xffe6d6a8);
-                  oval(c,57,33,82,59,0xff202c49);
-                  star(c,89,48,4,0xffd0c4ef);
-                  star(c,45,82,3,0xffd0c4ef);
-                  line(c,71,29,71,105,3,0xff48506d);
-                  line(c,29,67,113,67,3,0xff48506d);
-          
-                  // Floor, rug and lamp.
-                  color(a[2]); c.drawRect(0,173,360,240,p);
-                  line(c,0,174,360,174,2,a[3]);
-                  for(int i=0;i<5;i++) line(c, 24 + i*75, 235, 87 + i*56, 175,1.3f,a[0]);
-                  oval(c,78,185,282,225,a[3]);
-                  oval(c,91,190,269,220,a[1]);
-                  rounded(c,283,182,339,194,5,0xff513b4a);
-                  rounded(c,306,96,311,182,2,0xff4b3847);
-                  oval(c,287,176,331,184,0xff604854);
-                  triangle(c,308,46,279,105,338,105,0xfff1c99e);
-                  oval(c,280,96,338,110,0xffffdab7);
-                  star(c,146,44,4,a[4]); star(c,246,61,6,a[4]);
-          
-                  oval(c,113,184,247,205,0x55201b34);
-                  if (avatar == FriendState.CUSTOM && photo != null) {
-                      drawPhoto(c);
-                  } else {
-                      drawPet(c);
-                  }
+              @Override protected void onDraw(Canvas c){
+                  super.onDraw(c);if(getWidth()==0||getHeight()==0)return;
+                  long now=SystemClock.uptimeMillis();boolean active=now<until;
+                  int act=active?action:ChibiArt.IDLE;float progress=active?(now-started)/(float)(until-started):0;
+                  float phase=(now%1800)/1800f;
+                  c.save();c.scale(getWidth()/360f,getHeight()/240f);
+                  Path clip=new Path();clip.addRoundRect(new RectF(0,0,360,240),19,19,Path.Direction.CW);c.clipPath(clip);
+                  int[] a=PALETTES[room];
+                  p.setShader(new LinearGradient(0,0,340,240,a[0],a[1],Shader.TileMode.CLAMP));p.setStyle(Paint.Style.FILL);c.drawRect(0,0,360,240,p);p.setShader(null);
+                  rounded(c,22,22,120,112,12,0xff121a30);rounded(c,28,28,114,106,8,0xff202c49);
+                  if(room==0){oval(c,48,38,77,67,0xffe6d6a8);oval(c,57,33,82,59,0xff202c49);star(c,89,48,4,0xffd0c4ef);}
+                  else{oval(c,53,43,78,68,room==1?0xffade7b7:0xfffbc3a2);star(c,89,48,4,a[4]);}
+                  line(c,71,29,71,105,3,0xff48506d);line(c,29,67,113,67,3,0xff48506d);
+                  color(a[2]);c.drawRect(0,173,360,240,p);line(c,0,174,360,174,2,a[3]);
+                  for(int i=0;i<5;i++)line(c,24+i*75,235,87+i*56,175,1.3f,a[0]);
+                  oval(c,78,185,282,225,a[3]);oval(c,91,190,269,220,a[1]);
+                  rounded(c,294,173,343,186,5,0xff513b4a);rounded(c,315,94,320,174,2,0xff4b3847);
+                  oval(c,298,169,337,178,0xff604854);Path lamp=new Path();lamp.moveTo(318,45);lamp.lineTo(291,101);lamp.lineTo(344,101);lamp.close();color(0xfff1c99e);c.drawPath(lamp,p);
+                  oval(c,291,95,344,107,0xffffdab7);star(c,146,44,4,a[4]);star(c,246,61,6,a[4]);
+                  if(sprite!=null)SpriteAtlas.draw(c,sprite,80,10,200,expression,act,(int)(now/130));
+                  else ChibiArt.draw(c,77,12,206,hair,outfit,expression,act,phase,progress);
                   c.restore();
-              }
-          
-              private void drawPhoto(Canvas c) {
-                  RectF frame = new RectF(107,52,253,193);
-                  rounded(c,103,48,257,197,23,0xffd8c8ff);
-                  rounded(c,107,52,253,193,20,0xff1b1b2c);
-                  c.save();
-                  Path clip = new Path(); clip.addRoundRect(frame,19,19,Path.Direction.CW); c.clipPath(clip);
-                  float scale = Math.min(frame.width()/photo.getWidth(),frame.height()/photo.getHeight());
-                  if (scale > 0) {
-                      float w=photo.getWidth()*scale, h=photo.getHeight()*scale;
-                      RectF dst = new RectF(frame.centerX()-w/2,frame.centerY()-h/2,frame.centerX()+w/2,frame.centerY()+h/2);
-                      color(Color.WHITE); c.drawBitmap(photo,null,dst,p);
-                  }
-                  c.restore();
-              }
-          
-              private void drawPet(Canvas c) {
-                  int base = avatar == 1 ? 0xfff4b77c : avatar == 2 ? 0xff8ad9ba : avatar == 3 ? 0xffd9e7ff : 0xffbda3ff;
-                  int light = avatar == 1 ? 0xffffdfb6 : avatar == 2 ? 0xffbdf7d4 : avatar == 3 ? 0xffedf5ff : 0xffe9d8ff;
-                  int dark = 0xff443451;
-                  if (avatar == 1) {
-                      triangle(c,128,112,125,62,162,94,base);
-                      triangle(c,199,94,235,62,232,114,base);
-                      triangle(c,135,88,133,72,151,92,0xfff6a5a9);
-                      triangle(c,211,91,228,72,226,91,0xfff6a5a9);
-                      oval(c,220,145,250,184,base);
-                  } else if (avatar == 2) {
-                      triangle(c,138,130,100,102,120,166,0xff66b69b);
-                      triangle(c,222,130,260,102,240,166,0xff66b69b);
-                      triangle(c,153,95,160,63,174,96,0xfff4da9c);
-                      triangle(c,186,96,201,63,208,96,0xfff4da9c);
-                  } else if (avatar == 3) {
-                      oval(c,113,103,165,155,base);
-                      oval(c,150,71,205,132,base);
-                      oval(c,193,98,250,154,base);
-                  } else {
-                      oval(c,140,66,169,116,light);
-                      oval(c,189,62,216,114,light);
-                  }
-                  oval(c,121,90,239,188,base);
-                  oval(c,135,97,225,172,light);
-                  oval(c,134,172,174,196,base);
-                  oval(c,186,172,226,196,base);
-                  oval(c,139,145,156,154,0xffffacc1);
-                  oval(c,204,145,221,154,0xffffacc1);
-                  if (expression == 1) {
-                      line(c,151,131,166,131,3,dark);
-                      line(c,194,131,209,131,3,dark);
-                  } else {
-                      oval(c,151,121,164,140,dark);
-                      oval(c,196,121,209,140,dark);
-                      oval(c,153,123,157,129,Color.WHITE);
-                      oval(c,198,123,202,129,Color.WHITE);
-                  }
-                  if (expression == 2) {
-                      color(dark); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3.2f); p.setStrokeCap(Paint.Cap.ROUND);
-                      c.drawArc(171,151,189,164,205,130,false,p); p.setStyle(Paint.Style.FILL);
-                  } else if (expression == 1) {
-                      oval(c,176,148,185,156,dark);
-                  } else {
-                      color(dark); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3.2f); p.setStrokeCap(Paint.Cap.ROUND);
-                      c.drawArc(170,141,190,157,12,156,false,p); p.setStyle(Paint.Style.FILL);
-                  }
+                  if(isShown()&&hasWindowFocus())postInvalidateDelayed(active?40:95);
               }
           }
-          MF_SOURCE_9_EOF
-          cat > "app/src/main/java/com/iwt/minifriend/MainActivity.java" <<'MF_SOURCE_10_EOF'
+          MF_V2_SOURCE_9_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/MainActivity.java" <<'MF_V2_SOURCE_10_EOF'
           package com.iwt.minifriend;
           
+          import android.Manifest;
           import android.app.Activity;
           import android.app.AlertDialog;
+          import android.appwidget.AppWidgetManager;
+          import android.content.ComponentName;
           import android.content.Intent;
+          import android.content.pm.PackageManager;
           import android.content.res.ColorStateList;
           import android.graphics.Bitmap;
-          import android.graphics.BitmapFactory;
-          import android.graphics.Color;
-          import android.graphics.ImageDecoder;
           import android.graphics.Typeface;
           import android.graphics.drawable.GradientDrawable;
-          import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
           import android.os.Handler;
           import android.os.Looper;
+          import android.provider.Settings;
           import android.text.InputFilter;
           import android.view.Gravity;
           import android.view.View;
           import android.view.ViewGroup;
           import android.widget.*;
-          import java.io.File;
-          import java.io.FileOutputStream;
-          import java.io.InputStream;
-          import java.nio.file.Files;
-          import java.nio.file.StandardCopyOption;
           import java.util.Locale;
           import java.util.Random;
           import java.util.function.IntConsumer;
           
           public class MainActivity extends Activity {
-              private static final int BG=0xff10121d, CARD=0xff1b1e2c, SURFACE=0xff263044,
-                  TEXT=0xfff2eeff, MUTED=0xffaeb3cc, ACCENT=0xffb49aff, DARK=0xff241a44;
-              private static final int PICK_IMAGE=1201;
+              private static final int BG=0xff10121d,CARD=0xff1b1e2c,SURFACE=0xff273044,
+                  TEXT=0xfff2eeff,MUTED=0xffaeb3cc,ACCENT=0xffb49aff,DARK=0xff241a44;
+              private static final int PICK_SPRITE=1201,ASK_NOTIFICATIONS=1202;
               private static final String[] PERSONALITIES={"Добрый","Весёлый","Дерзкий","Спокойный"};
-              private static final String[] AVATARS={"Пух","Кот","Дракон","Облако"};
               private static final String[] ROOMS={"Ночь","Лес","Закат"};
               private static final String[] STAT_NAMES={"Сытость","Энергия","Настроение","Чистота"};
               private static final int[] STAT_COLORS={0xffffb68c,0xff85c9ff,0xffc7a6fd,0xff8bdcbf};
@@ -483,425 +354,313 @@ jobs:
               private final Handler handler=new Handler(Looper.getMainLooper());
               private FriendState state;
               private LinearLayout root;
-              private TextView[] meterValues=new TextView[4];
-              private ProgressBar[] meters=new ProgressBar[4];
-              private TextView statusText, levelText;
+              private final TextView[] meterValues=new TextView[4];
+              private final ProgressBar[] meters=new ProgressBar[4];
+              private TextView statusText,emotionText,levelText;
               private ProgressBar friendshipBar;
-              private PetScene homeScene, setupScene;
-              private boolean home=false, editing=false;
+              private PetScene homeScene,setupScene;
+              private boolean home=false,editing=false;
               private String lastMessage="";
               private EditText nameInput;
-              private int draftAvatar,draftPersonality,draftRoom;
-              private Bitmap homePhoto,draftPhoto;
-              private Button[] avatarButtons;
-              private Button photoButton;
-          
-              private final Runnable tick=new Runnable() {
-                  @Override public void run() {
-                      if (state!=null && state.created) {
-                          state.advance();
-                          state.save();
-                          if (home) { lastMessage=""; updateHome(); }
+              private int draftPersonality,draftRoom;
+              private Bitmap homeSprite;
+              private final Runnable tick=new Runnable(){
+                  @Override public void run(){
+                      if(state!=null&&state.created){
+                          state.advance();state.save();
+                          if(home){lastMessage="";updateHome();}
                       }
                       handler.postDelayed(this,30000);
                   }
               };
           
-              @Override public void onCreate(Bundle bundle) {
-                  super.onCreate(bundle);
-                  getWindow().setStatusBarColor(BG);
-                  getWindow().setNavigationBarColor(BG);
+              @Override public void onCreate(Bundle b){
+                  super.onCreate(b);
+                  getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+                  ReminderReceiver.configureChannel(this);
                   state=new FriendState(this);
-                  if(state.created) { state.save(); showHome(); }
-                  else showSetup(false);
+                  if(state.created){state.save();showHome();}else showSetup(false);
               }
-          
-              @Override protected void onResume() {
+              @Override protected void onResume(){
                   super.onResume();
-                  if(state!=null && state.created) {
-                      state.advance(); state.save();
-                      if(home) updateHome();
+                  ReminderReceiver.cancel(this);
+                  state=new FriendState(this);
+                  if(state.created){
+                      state.save();
+                      if(home){
+                          if(state.useSprite&&homeSprite==null)homeSprite=SpriteAtlas.load(this);
+                          if(!state.useSprite)homeSprite=null;
+                          updateHome();
+                      }
                   }
-                  handler.removeCallbacks(tick);
-                  handler.postDelayed(tick,30000);
+                  handler.removeCallbacks(tick);handler.postDelayed(tick,30000);
               }
-          
-              @Override protected void onPause() {
+              @Override protected void onPause(){
                   handler.removeCallbacks(tick);
-                  if(state!=null && state.created) { state.advance(); state.save(); }
+                  if(state!=null&&state.created){state.advance();state.save();ReminderReceiver.schedule(this);FriendWidget.refreshAll(this);}
                   super.onPause();
               }
           
-              private int dp(float v) { return Math.round(v*getResources().getDisplayMetrics().density); }
-          
-              private GradientDrawable shape(int color,float radius) {
-                  GradientDrawable d=new GradientDrawable();
-                  d.setColor(color); d.setCornerRadius(dp(radius)); return d;
+              private int dp(float v){return Math.round(v*getResources().getDisplayMetrics().density);}
+              private GradientDrawable shape(int color,float radius){
+                  GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;
               }
-          
-              private LinearLayout vertical() {
-                  LinearLayout l=new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l;
+              private LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
+              private LinearLayout horizontal(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
+              private TextView text(String value,float size,int color,boolean bold){
+                  TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);
+                  if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;
               }
-          
-              private LinearLayout horizontal() {
-                  LinearLayout l=new LinearLayout(this); l.setOrientation(LinearLayout.HORIZONTAL); l.setGravity(Gravity.CENTER_VERTICAL); return l;
+              private void add(LinearLayout parent,View child,int height,int bottom){
+                  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,height<0?height:dp(height));
+                  lp.bottomMargin=dp(bottom);parent.addView(child,lp);
               }
-          
-              private TextView text(String value,float size,int color,boolean bold) {
-                  TextView t=new TextView(this);
-                  t.setText(value); t.setTextSize(size); t.setTextColor(color);
-                  t.setIncludeFontPadding(true);
-                  if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-                  return t;
-              }
-          
-              private void add(LinearLayout parent,View child,int height,int bottom) {
-                  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(
-                      ViewGroup.LayoutParams.MATCH_PARENT,height<0?height:dp(height));
-                  lp.bottomMargin=dp(bottom);
-                  parent.addView(child,lp);
-              }
-          
-              private void weighted(LinearLayout parent,View child,int height,int right) {
+              private void weighted(LinearLayout parent,View child,int height,int right){
                   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,height<0?height:dp(height),1f);
-                  lp.rightMargin=dp(right);
-                  parent.addView(child,lp);
+                  lp.rightMargin=dp(right);parent.addView(child,lp);
               }
-          
-              private LinearLayout box(int color,int padding) {
-                  LinearLayout l=vertical();
-                  l.setBackground(shape(color,18));
-                  l.setPadding(dp(padding),dp(padding),dp(padding),dp(padding));
-                  return l;
+              private LinearLayout box(int color,int padding){
+                  LinearLayout l=vertical();l.setBackground(shape(color,18));l.setPadding(dp(padding),dp(padding),dp(padding),dp(padding));return l;
               }
-          
-              private Button button(String label, boolean primary) {
-                  Button b=new Button(this);
-                  b.setText(label); b.setAllCaps(false); b.setTextSize(15);
-                  b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-                  b.setMinHeight(dp(44)); b.setMinimumHeight(0);
-                  b.setPadding(dp(6),dp(8),dp(6),dp(8));
-                  b.setElevation(0f); b.setStateListAnimator(null);
-                  b.setBackgroundTintList(null);
-                  paintChoice(b,primary);
-                  return b;
+              private Button button(String label,boolean primary){
+                  Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextSize(15);
+                  b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);b.setMinHeight(dp(44));b.setMinimumHeight(0);
+                  b.setPadding(dp(6),dp(7),dp(6),dp(7));b.setElevation(0f);b.setStateListAnimator(null);
+                  b.setBackgroundTintList(null);paintChoice(b,primary);return b;
               }
-          
-              private void paintChoice(Button b,boolean selected) {
-                  b.setBackground(shape(selected?ACCENT:SURFACE,14));
-                  b.setTextColor(selected?DARK:TEXT);
+              private void paintChoice(Button b,boolean selected){
+                  b.setBackground(shape(selected?ACCENT:SURFACE,14));b.setTextColor(selected?DARK:TEXT);
               }
-          
-              private EditText input(String hint,String initial) {
-                  EditText e=new EditText(this);
-                  e.setSingleLine(true); e.setHint(hint); e.setText(initial);
-                  e.setTextColor(TEXT); e.setHintTextColor(MUTED); e.setTextSize(16);
-                  e.setBackground(shape(SURFACE,14));
-                  e.setPadding(dp(14),dp(14),dp(14),dp(14));
-                  return e;
+              private EditText input(String hint,String initial){
+                  EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setText(initial);
+                  e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setTextSize(16);
+                  e.setBackground(shape(SURFACE,14));e.setPadding(dp(14),dp(14),dp(14),dp(14));return e;
               }
-          
-              private void screen() {
-                  ScrollView s=new ScrollView(this);
-                  s.setFillViewport(true); s.setBackgroundColor(BG);
-                  s.setVerticalScrollBarEnabled(false);
-                  root=vertical();
-                  root.setPadding(dp(18),dp(16),dp(18),dp(22));
-                  s.addView(root,new ScrollView.LayoutParams(
-                      ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
-                  setContentView(s);
+              private void screen(){
+                  ScrollView s=new ScrollView(this);s.setFillViewport(true);s.setBackgroundColor(BG);s.setVerticalScrollBarEnabled(false);
+                  root=vertical();root.setPadding(dp(18),dp(16),dp(18),dp(24));s.addView(root,new ScrollView.LayoutParams(-1,-2));setContentView(s);
               }
-          
-              private void heading(LinearLayout parent,String value) {
-                  add(parent,text(value,15,TEXT,true),-2,7);
-              }
-          
-              private Button[] options(LinearLayout parent,String[] values,int chosen,int perRow,IntConsumer change) {
-                  Button[] buttons=new Button[values.length];
+              private void heading(LinearLayout parent,String value){add(parent,text(value,15,TEXT,true),-2,7);}
+              private Button[] options(LinearLayout parent,String[] values,int chosen,int perRow,IntConsumer change){
+                  Button[] bs=new Button[values.length];
                   for(int i=0;i<values.length;i+=perRow){
-                      LinearLayout row=horizontal();
-                      int end=Math.min(i+perRow,values.length);
+                      LinearLayout row=horizontal();int end=Math.min(i+perRow,values.length);
                       for(int j=i;j<end;j++){
-                          final int index=j;
-                          Button b=button(values[j],j==chosen);
-                          b.setTextSize(13); buttons[j]=b;
+                          final int at=j;Button b=button(values[j],j==chosen);b.setTextSize(13);bs[j]=b;
                           weighted(row,b,47,j==end-1?0:6);
-                          b.setOnClickListener(v->{
-                              for(int k=0;k<buttons.length;k++) if(buttons[k]!=null)paintChoice(buttons[k],k==index);
-                              change.accept(index);
-                          });
+                          b.setOnClickListener(v->{for(int k=0;k<bs.length;k++)if(bs[k]!=null)paintChoice(bs[k],k==at);change.accept(at);});
                       }
                       add(parent,row,-2,7);
                   }
-                  return buttons;
+                  return bs;
               }
           
-              private File avatarFile() { return new File(getFilesDir(),"avatar.png"); }
-              private File draftFile() { return new File(getFilesDir(),"draft_avatar.png"); }
-          
-              private void showSetup(boolean edit) {
-                  home=false; editing=edit; draftFile().delete();
-                  draftAvatar=edit?state.avatar:0;
-                  draftRoom=edit?state.room:0;
-                  draftPersonality=edit?state.personality:0;
-                  draftPhoto=(edit&&draftAvatar==FriendState.CUSTOM)?BitmapFactory.decodeFile(avatarFile().getAbsolutePath()):null;
+              private void showSetup(boolean edit){
+                  home=false;editing=edit;draftRoom=edit?state.room:0;draftPersonality=edit?state.personality:0;
                   screen();
                   add(root,text(edit?"Твой друг":"Mini Friend",30,TEXT,true),-2,4);
-                  add(root,text(edit?"Настрой его внешность и комнату":"Создай друга, которого захочется встречать каждый день.",14,MUTED,false),-2,16);
+                  add(root,text(edit?"Настрой имя, характер и комнату":"Познакомься со своим чиби. Наряды и причёски откроются с уровнями.",14,MUTED,false),-2,14);
                   setupScene=new PetScene(this);
-                  add(root,setupScene,212,17);
-                  refreshSetupScene();
-          
-                  heading(root,"Имя");
-                  nameInput=input("Придумай имя",edit?state.name:"");
-                  nameInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(24)});
-                  add(root,nameInput,54,15);
-                  heading(root,"Внешность");
-                  avatarButtons=options(root,AVATARS,draftAvatar,4,index->{
-                      draftAvatar=index; draftPhoto=null;
-                      if(photoButton!=null)paintChoice(photoButton,false);
-                      refreshSetupScene();
+                  setupScene.setFriend(edit?state.hair:0,edit?state.outfit:0,draftRoom,edit?homeSprite:null,0);
+                  add(root,setupScene,214,17);
+                  heading(root,"Имя");nameInput=input("Придумай имя",edit?state.name:"");
+                  nameInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(24)});add(root,nameInput,54,15);
+                  heading(root,"Характер");options(root,PERSONALITIES,draftPersonality,2,i->draftPersonality=i);
+                  heading(root,"Комната");options(root,ROOMS,draftRoom,3,i->{
+                      draftRoom=i;setupScene.setFriend(edit?state.hair:0,edit?state.outfit:0,draftRoom,edit?homeSprite:null,0);
                   });
-                  photoButton=button("＋  Выбрать фото из галереи",draftAvatar==FriendState.CUSTOM);
-                  photoButton.setOnClickListener(v->openPicker());
-                  add(root,photoButton,47,15);
-          
-                  heading(root,"Характер");
-                  options(root,PERSONALITIES,draftPersonality,2,index->draftPersonality=index);
-                  heading(root,"Комната");
-                  options(root,ROOMS,draftRoom,3,index->{draftRoom=index;refreshSetupScene();});
-                  Button create=button(edit?"Сохранить изменения":"Создать друга",true);
-                  add(root,create,56,8);
+                  Button create=button(edit?"Сохранить":"Познакомиться",true);add(root,create,56,8);
                   create.setOnClickListener(v->saveSetup());
-                  if(edit){
-                      Button cancel=button("Назад",false);
-                      add(root,cancel,47,0);
-                      cancel.setOnClickListener(v->{draftFile().delete();showHome();});
-                  }
-                  root.setFocusableInTouchMode(true); root.requestFocus();
+                  if(edit){Button back=button("Назад",false);add(root,back,47,0);back.setOnClickListener(v->showHome());}
+                  root.setFocusableInTouchMode(true);root.requestFocus();
               }
-          
-              private void refreshSetupScene() {
-                  if(setupScene!=null)setupScene.setFriend(draftAvatar,draftRoom,draftPhoto,0);
-              }
-          
-              private void openPicker() {
-                  Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                  intent.setType("image/*"); intent.addCategory(Intent.CATEGORY_OPENABLE);
-                  try { startActivityForResult(intent,PICK_IMAGE); }
-                  catch(Exception e){toast("Не удалось открыть галерею.");}
-              }
-          
-              @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
-                  super.onActivityResult(requestCode,resultCode,data);
-                  if(requestCode!=PICK_IMAGE||resultCode!=RESULT_OK||data==null||data.getData()==null||home)return;
-                  try {
-                      Bitmap img=readPhoto(data.getData());
-                      if(img==null)throw new IllegalArgumentException("Invalid image");
-                      try(FileOutputStream stream=new FileOutputStream(draftFile())){
-                          if(!img.compress(Bitmap.CompressFormat.PNG,100,stream))throw new IllegalStateException("Encode failed");
-                      }
-                      draftPhoto=img; draftAvatar=FriendState.CUSTOM;
-                      if(avatarButtons!=null)for(Button b:avatarButtons)paintChoice(b,false);
-                      if(photoButton!=null)paintChoice(photoButton,true);
-                      refreshSetupScene();
-                  }catch(Exception e){toast("Не удалось загрузить фото. Выбери другое изображение.");}
-              }
-          
-              private Bitmap readPhoto(Uri uri) throws Exception {
-                  if(Build.VERSION.SDK_INT>=28){
-                      return ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),uri),(decoder,info,source)->{
-                          int w=info.getSize().getWidth(), h=info.getSize().getHeight();
-                          float scale=Math.min(1f,900f/Math.max(w,h));
-                          decoder.setTargetSize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
-                          decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
-                      });
-                  }
-                  BitmapFactory.Options opts=new BitmapFactory.Options();
-                  opts.inJustDecodeBounds=true;
-                  try(InputStream s=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(s,null,opts);}
-                  if(opts.outWidth<=0||opts.outHeight<=0)return null;
-                  int sample=1;
-                  while(Math.max(opts.outWidth,opts.outHeight)/sample>1500)sample*=2;
-                  opts.inJustDecodeBounds=false; opts.inSampleSize=sample;
-                  try(InputStream s=getContentResolver().openInputStream(uri)){return BitmapFactory.decodeStream(s,null,opts);}
-              }
-          
-              private void saveSetup() {
+              private void saveSetup(){
                   String name=nameInput.getText().toString().trim();
                   if(name.isEmpty()){nameInput.setError("Введи имя друга");return;}
-                  if(draftAvatar==FriendState.CUSTOM){
-                      try{
-                          if(draftFile().exists())Files.copy(draftFile().toPath(),avatarFile().toPath(),StandardCopyOption.REPLACE_EXISTING);
-                          if(!avatarFile().exists())throw new IllegalStateException("Missing image");
-                      }catch(Exception e){toast("Не удалось сохранить фото.");return;}
-                  }else avatarFile().delete();
-                  draftFile().delete();
                   if(!state.created){
-                      state.food=state.energy=state.mood=state.clean=85;
-                      state.xp=0; state.last=System.currentTimeMillis();
+                      state.food=state.energy=state.mood=state.clean=85;state.xp=0;
+                      state.last=System.currentTimeMillis();state.hair=state.outfit=0;
                   }
-                  state.created=true;
-                  state.name=name; state.avatar=draftAvatar; state.room=draftRoom; state.personality=draftPersonality;
-                  state.save(); lastMessage="Привет! Рад, что ты здесь.";
-                  if(getCurrentFocus()!=null){
-                      ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE))
-                          .hideSoftInputFromWindow(getCurrentFocus().getWindowToken(),0);
-                  }
-                  showHome();
+                  state.created=true;state.name=name;state.room=draftRoom;state.personality=draftPersonality;
+                  state.save();lastMessage="Привет! Рад, что ты здесь.";
+                  if(getCurrentFocus()!=null)((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE))
+                      .hideSoftInputFromWindow(getCurrentFocus().getWindowToken(),0);
+                  showHome();FriendWidget.refreshAll(this);
               }
           
-              private void showHome() {
-                  home=true; editing=false; state.advance(); state.save();
-                  homePhoto=state.avatar==FriendState.CUSTOM?BitmapFactory.decodeFile(avatarFile().getAbsolutePath()):null;
+              private void showHome(){
+                  home=true;editing=false;state.advance();state.save();
+                  homeSprite=state.useSprite?SpriteAtlas.load(this):null;
                   screen();
-                  LinearLayout header=horizontal();
-                  LinearLayout head=vertical();
+                  LinearLayout header=horizontal();LinearLayout head=vertical();
                   head.addView(text("ТВОЙ МИНИ-ДРУГ",11,MUTED,true));
-                  TextView name=text(state.name,30,TEXT,true); name.setMaxLines(2); head.addView(name);
+                  TextView name=text(state.name,30,TEXT,true);name.setMaxLines(2);head.addView(name);
                   header.addView(head,new LinearLayout.LayoutParams(0,-2,1));
-                  Button settings=button("Настройки",false); settings.setTextSize(12);
-                  header.addView(settings,new LinearLayout.LayoutParams(dp(98),dp(43)));
-                  settings.setOnClickListener(v->showSettings());
-                  add(root,header,-2,12);
+                  Button settings=button("Настройки",false);settings.setTextSize(12);
+                  header.addView(settings,new LinearLayout.LayoutParams(dp(96),dp(44)));
+                  settings.setOnClickListener(v->showSettings());add(root,header,-2,12);
           
-                  homeScene=new PetScene(this);
-                  add(root,homeScene,236,9);
+                  homeScene=new PetScene(this);add(root,homeScene,236,8);
                   homeScene.setOnClickListener(v->{
-                      lastMessage=reply(""); state.mood=FriendState.clamp(state.mood+1); state.save(); updateHome();
+                      int old=state.level();state.touch();lastMessage=reply("");homeScene.animateAction(ChibiArt.TOUCH);changed(old);
                   });
-                  statusText=text("",15,TEXT,true);
-                  statusText.setGravity(Gravity.CENTER);
-                  add(root,statusText,-2,15);
+                  emotionText=text("",12,ACCENT,true);emotionText.setGravity(Gravity.CENTER);add(root,emotionText,-2,3);
+                  statusText=text("",15,TEXT,true);statusText.setGravity(Gravity.CENTER);add(root,statusText,-2,13);
                   LinearLayout friendship=box(CARD,13);
-                  levelText=text("",13,TEXT,true); add(friendship,levelText,-2,6);
-                  friendshipBar=progress(ACCENT);
-                  add(friendship,friendshipBar,9,0);
-                  add(root,friendship,-2,17);
-          
+                  levelText=text("",13,TEXT,true);add(friendship,levelText,-2,6);friendshipBar=progress(ACCENT);
+                  add(friendship,friendshipBar,9,10);
+                  Button rewards=button("Награды следующих уровней",false);rewards.setTextSize(13);
+                  rewards.setOnClickListener(v->showRewards());add(friendship,rewards,43,0);
+                  add(root,friendship,-2,15);
                   heading(root,"Состояние");
                   for(int r=0;r<2;r++){
-                      LinearLayout row=horizontal(); row.setGravity(Gravity.TOP);
+                      LinearLayout row=horizontal();row.setGravity(Gravity.TOP);
                       for(int col=0;col<2;col++){
-                          int index=r*2+col;
-                          LinearLayout tile=box(CARD,12);
-                          LinearLayout label=horizontal();
-                          TextView stat=text(STAT_NAMES[index],12,MUTED,true);
-                          label.addView(stat,new LinearLayout.LayoutParams(0,-2,1));
-                          meterValues[index]=text("",13,STAT_COLORS[index],true); label.addView(meterValues[index]);
-                          add(tile,label,-2,8);
-                          meters[index]=progress(STAT_COLORS[index]);
-                          add(tile,meters[index],8,0);
-                          weighted(row,tile,-2,col==0?8:0);
+                          int index=r*2+col;LinearLayout tile=box(CARD,11);LinearLayout label=horizontal();
+                          TextView stat=text(STAT_NAMES[index],12,MUTED,true);label.addView(stat,new LinearLayout.LayoutParams(0,-2,1));
+                          meterValues[index]=text("",13,STAT_COLORS[index],true);label.addView(meterValues[index]);add(tile,label,-2,7);
+                          meters[index]=progress(STAT_COLORS[index]);add(tile,meters[index],8,0);weighted(row,tile,-2,col==0?8:0);
                       }
                       add(root,row,-2,8);
                   }
                   heading(root,"Уход");
-                  String[] actions={"🍎  Покормить","☾  Отдохнуть","💧  Умыть","♡  Поиграть"};
+                  String[] actions={"🍎 Покормить","☾ Отдохнуть","💧 Умыть","♡ Поиграть"};
                   for(int i=0;i<4;i+=2){
                       LinearLayout row=horizontal();
                       for(int j=i;j<i+2;j++){
-                          final int index=j; Button b=button(actions[j],j==0);
+                          final int index=j;Button b=button(actions[j],j==0);
                           b.setOnClickListener(v->{
-                              lastMessage=state.care(index); state.save(); updateHome(); bounce();
+                              int old=state.level();lastMessage=state.care(index);
+                              homeScene.animateAction(index+1);changed(old);
                           });
-                          weighted(row,b,52,j==i?8:0);
+                          weighted(row,b,51,j==i?8:0);
                       }
                       add(root,row,-2,8);
                   }
-                  LinearLayout more=horizontal();
-                  Button talk=button("♧  Поговорить",false);
-                  Button game=button("✦  Мини-игра",false);
-                  weighted(more,talk,51,8); weighted(more,game,51,0);
-                  talk.setOnClickListener(v->showChat()); game.setOnClickListener(v->showGame());
-                  add(root,more,-2,5);
+                  heading(root,"Внешность");
+                  LinearLayout style=horizontal();Button wardrobe=button("Гардероб",false),hair=button("Парикмахерская",false);
+                  wardrobe.setOnClickListener(v->showShop(false));hair.setOnClickListener(v->showShop(true));
+                  weighted(style,wardrobe,51,8);weighted(style,hair,51,0);add(root,style,-2,10);
+                  LinearLayout more=horizontal();Button talk=button("Диалог",false),game=button("Мини-игра",false);
+                  talk.setOnClickListener(v->showChat());game.setOnClickListener(v->showGame());weighted(more,talk,51,8);weighted(more,game,51,0);add(root,more,-2,5);
+                  if(!state.lastNote.isEmpty())add(root,text("Сообщение: "+state.lastNote,13,MUTED,false),-2,4);
                   updateHome();
+                  root.post(()->askNotificationPermission(false));
               }
-          
-              private ProgressBar progress(int color) {
-                  ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
-                  bar.setMax(100);
-                  bar.setProgressTintList(ColorStateList.valueOf(color));
-                  bar.setProgressBackgroundTintList(ColorStateList.valueOf(0xff33384c));
-                  return bar;
+              private ProgressBar progress(int c){
+                  ProgressBar b=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);b.setMax(100);
+                  b.setProgressTintList(ColorStateList.valueOf(c));b.setProgressBackgroundTintList(ColorStateList.valueOf(0xff33384c));return b;
               }
-          
-              private void updateHome() {
+              private void updateHome(){
                   if(!home||homeScene==null||statusText==null)return;
                   float[] vals={state.food,state.energy,state.mood,state.clean};
-                  for(int i=0;i<4;i++){
-                      int n=Math.round(vals[i]); meterValues[i].setText(n+"%");
-                      meters[i].setProgress(n);
-                  }
-                  levelText.setText("Уровень дружбы "+state.level()+"  ·  "+(state.xp%60)+"/60 XP");
+                  for(int i=0;i<4;i++){int n=Math.round(vals[i]);meterValues[i].setText(n+"%");meters[i].setProgress(n);}
+                  levelText.setText("Уровень "+state.level()+"  ·  "+state.xp%60+"/60 XP");
                   friendshipBar.setProgress((state.xp%60)*100/60);
+                  emotionText.setText(state.emotion());
                   statusText.setText(lastMessage.isEmpty()?state.need():lastMessage);
-                  homeScene.setFriend(state.avatar,state.room,homePhoto,state.expression());
+                  homeScene.setFriend(state.hair,state.outfit,state.room,state.useSprite?homeSprite:null,state.expression());
+              }
+              private void changed(int old){
+                  state.save();updateHome();FriendWidget.refreshAll(this);
+                  if(state.level()>old)toast("Новый уровень "+state.level()+"! Проверь награды.");
               }
           
-              private void bounce(){
-                  if(homeScene==null)return;
-                  homeScene.animate().cancel(); homeScene.setScaleX(.98f); homeScene.setScaleY(.98f);
-                  homeScene.animate().scaleX(1f).scaleY(1f).setDuration(180).start();
+              private LinearLayout dialogPanel(){
+                  LinearLayout panel=vertical();panel.setPadding(dp(16),dp(8),dp(16),dp(12));return panel;
+              }
+              private ScrollView scroll(LinearLayout panel){ScrollView s=new ScrollView(this);s.addView(panel);return s;}
+              private void showShop(boolean hairShop){
+                  LinearLayout panel=dialogPanel();
+                  add(panel,text("Уровень "+state.level()+" · вещи открываются бесплатно с XP.",13,MUTED,false),-2,11);
+                  if(state.useSprite)add(panel,text("Примерка вернёт тебя к настраиваемому чиби. Импортированный питомец хранится отдельно.",13,ACCENT,false),-2,12);
+                  final AlertDialog dialog=new AlertDialog.Builder(this).setTitle(hairShop?"Парикмахерская":"Гардероб")
+                      .setView(scroll(panel)).setPositiveButton("Закрыть",null).create();
+                  for(int i=0;i<StyleCatalog.NAMES.length;i++){
+                      final int index=i;
+                      int current=hairShop?state.hair:state.outfit;
+                      boolean unlocked=StyleCatalog.unlocked(i,state.level());
+                      LinearLayout card=box(CARD,9);
+                      LinearLayout row=horizontal();
+                      ImageView preview=new ImageView(this);
+                      preview.setImageBitmap(ChibiArt.widgetFrame(hairShop?i:state.hair,hairShop?state.outfit:i,0,ChibiArt.IDLE,0));
+                      preview.setScaleType(ImageView.ScaleType.FIT_CENTER);preview.setBackground(shape(SURFACE,10));
+                      LinearLayout.LayoutParams pl=new LinearLayout.LayoutParams(dp(76),dp(76));pl.rightMargin=dp(10);row.addView(preview,pl);
+                      LinearLayout details=vertical();
+                      details.addView(text(hairShop?StyleCatalog.HAIR[i]:StyleCatalog.CLOTHES[i],15,TEXT,true));
+                      details.addView(text(StyleCatalog.NAMES[i],12,MUTED,false));
+                      details.addView(text("Уровень "+StyleCatalog.LEVELS[i],12,StyleCatalog.COLORS[i],true));
+                      row.addView(details,new LinearLayout.LayoutParams(0,-2,1));
+                      add(card,row,-2,8);
+                      Button choose=button(!unlocked?"Откроется на уровне "+StyleCatalog.LEVELS[i]:
+                          (current==i&&!state.useSprite?"Выбрано":(hairShop?"Выбрать причёску":"Надеть")),unlocked&&current!=i);
+                      if(!unlocked){choose.setEnabled(false);choose.setTextColor(MUTED);}
+                      if(unlocked)choose.setOnClickListener(v->{
+                          if(hairShop)state.hair=index;else state.outfit=index;
+                          state.useSprite=false;homeSprite=null;lastMessage="Как тебе мой новый образ?";
+                          changed(state.level());if(homeScene!=null)homeScene.animateAction(ChibiArt.TOUCH);
+                          dialog.dismiss();
+                      });
+                      add(card,choose,45,0);add(panel,card,-2,9);
+                  }
+                  dialog.show();
+              }
+              private void showRewards(){
+                  LinearLayout panel=dialogPanel();
+                  add(panel,text("Уровень "+state.level()+" · "+state.xp%60+"/60 XP до следующего.",15,ACCENT,true),-2,12);
+                  for(int i=1;i<StyleCatalog.NAMES.length;i++){
+                      boolean unlocked=StyleCatalog.unlocked(i,state.level());
+                      LinearLayout card=box(CARD,10),row=horizontal();
+                      ImageView picture=new ImageView(this);
+                      picture.setImageBitmap(ChibiArt.widgetFrame(i,i,0,ChibiArt.IDLE,0));picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                      picture.setBackground(shape(SURFACE,10));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(82),dp(82));
+                      lp.rightMargin=dp(10);row.addView(picture,lp);
+                      LinearLayout info=vertical();info.addView(text("Уровень "+StyleCatalog.LEVELS[i]+" · "+(unlocked?"Открыто":"Закрыто"),12,unlocked?0xff8bdcbf:MUTED,true));
+                      info.addView(text(StyleCatalog.NAMES[i],16,TEXT,true));info.addView(text(StyleCatalog.HAIR[i]+" + "+StyleCatalog.CLOTHES[i],12,MUTED,false));
+                      row.addView(info,new LinearLayout.LayoutParams(0,-2,1));add(card,row,-2,0);add(panel,card,-2,8);
+                  }
+                  new AlertDialog.Builder(this).setTitle("Награды").setView(scroll(panel)).setPositiveButton("Закрыть",null).show();
               }
           
-              private String reply(String input) {
+              private String reply(String input){
                   String s=input.trim().toLowerCase(new Locale("ru"));
                   if(s.contains("привет")||s.contains("здаров"))return state.personality==2?"О, явился! Привет, кент.":"Привет! Рад тебя видеть.";
                   if(s.contains("как дела")||s.contains("как ты"))return state.need();
                   if(s.contains("груст")||s.contains("плохо")||s.contains("устал"))return "Я рядом. Давай немного отдохнём.";
-                  if(s.contains("люблю")||s.contains("друг"))return "Мне очень приятно быть твоим другом!";
-                  String[][] phrases={
-                      {"Как здорово, что мы вместе!","Расскажи ещё. Мне нравится слушать.","Хочу провести с тобой день."},
+                  if(s.contains("люблю")||s.contains("друг"))return "Мне приятно быть твоим другом!";
+                  String[][] phrases={{"Как здорово, что мы вместе!","Расскажи ещё. Мне нравится слушать.","Хочу провести с тобой день."},
                       {"О, это звучит весело!","Давай устроим маленькое приключение!","Ха-ха! Ты умеешь меня удивлять."},
-                      {"Ну ты даёшь!","Вот это разговор по душам, кент.","Ладно, признаю: с тобой не скучно."},
-                      {"Я слушаю.","Никуда не спешим. Всё хорошо.","Мне нравится наша спокойная компания."}
-                  };
-                  String[] lines=phrases[state.personality];
-                  return lines[random.nextInt(lines.length)];
+                      {"Ну ты даёшь!","Вот это разговор по душам, кент.","С тобой не скучно."},
+                      {"Я слушаю.","Никуда не спешим. Всё хорошо.","Мне нравится наша спокойная компания."}};
+                  String[] list=phrases[state.personality];return list[random.nextInt(list.length)];
               }
-          
-              private void showChat() {
-                  LinearLayout panel=vertical(); panel.setPadding(dp(18),dp(8),dp(18),dp(6));
-                  TextView response=text(reply(""),16,TEXT,true); response.setPadding(dp(12),dp(12),dp(12),dp(12)); response.setBackground(shape(CARD,14));
-                  add(panel,response,-2,11);
-                  EditText field=input("Написать другу…","");
-                  field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(200)});
-                  add(panel,field,52,10);
-                  Button send=button("Отправить",true); add(panel,send,47,0);
+              private void showChat(){
+                  LinearLayout panel=dialogPanel();
+                  TextView response=text(state.lastNote.isEmpty()?reply(""):state.lastNote,16,TEXT,true);
+                  response.setPadding(dp(12),dp(12),dp(12),dp(12));response.setBackground(shape(CARD,14));add(panel,response,-2,11);
+                  EditText field=input("Написать другу…","");field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(200)});add(panel,field,52,10);
+                  Button send=button("Отправить",true);add(panel,send,47,0);
                   send.setOnClickListener(v->{
-                      String msg=field.getText().toString().trim();
-                      if(msg.isEmpty())return;
-                      lastMessage=reply(msg); response.setText(lastMessage); field.setText("");
-                      if(state.mood<98){state.mood=FriendState.clamp(state.mood+2);state.gain(1);}
-                      state.save(); updateHome();
+                      String msg=field.getText().toString().trim();if(msg.isEmpty())return;
+                      int old=state.level();lastMessage=reply(msg);response.setText(lastMessage);field.setText("");
+                      if(state.mood<98){state.mood=FriendState.clamp(state.mood+2);state.gain(1);}changed(old);
                   });
-                  new AlertDialog.Builder(this).setTitle("Диалог с "+state.name)
-                      .setView(panel).setPositiveButton("Закрыть",null).show();
+                  new AlertDialog.Builder(this).setTitle("Диалог с "+state.name).setView(panel).setPositiveButton("Закрыть",null).show();
               }
-          
               private void showGame(){
-                  if(!state.canPlay()){lastMessage="Для игры нужно немного сил и еды.";state.save();updateHome();return;}
-                  LinearLayout panel=vertical(); panel.setPadding(dp(18),dp(8),dp(18),dp(10));
-                  TextView result=text("Найди звезду 8 раз",16,TEXT,true); add(panel,result,-2,10);
-                  Button[] cells=new Button[9];
-                  int[] spot={random.nextInt(9)},score={0},moves={0};
-                  boolean[] finished={false};
+                  if(!state.canPlay()){lastMessage="Для игры нужно немного сил и еды.";changed(state.level());return;}
+                  LinearLayout panel=dialogPanel();TextView result=text("Найди звезду 8 раз",16,TEXT,true);add(panel,result,-2,10);
+                  Button[] cells=new Button[9];int[] spot={random.nextInt(9)},score={0},moves={0};boolean[] finished={false};
                   for(int i=0;i<9;i+=3){
                       LinearLayout row=horizontal();
                       for(int j=i;j<i+3;j++){
-                          final int at=j; Button cell=button(j==spot[0]?"✦":"·",j==spot[0]); cell.setTextSize(23);
-                          cells[j]=cell; weighted(row,cell,58,j==i+2?0:7);
-                          cell.setOnClickListener(v->{
-                              if(finished[0])return;
-                              moves[0]++;
-                              if(at==spot[0])score[0]++;
+                          final int at=j;Button cell=button(j==spot[0]?"✦":"·",j==spot[0]);cell.setTextSize(23);cells[j]=cell;
+                          weighted(row,cell,58,j==i+2?0:7);cell.setOnClickListener(v->{
+                              if(finished[0])return;moves[0]++;if(at==spot[0])score[0]++;
                               if(moves[0]>=8){
-                                  finished[0]=true;
-                                  state.finishGame(score[0]); state.save();
-                                  lastMessage="Сыграли! Звёзд: "+score[0]+"/8.";
-                                  updateHome();
-                                  result.setText("Готово! "+score[0]+"/8  ·  +"+(score[0]*2)+" XP");
+                                  finished[0]=true;int old=state.level();state.finishGame(score[0]);lastMessage="Сыграли! Звёзд: "+score[0]+"/8.";changed(old);
+                                  if(homeScene!=null)homeScene.animateAction(ChibiArt.PLAY);
+                                  result.setText("Готово! "+score[0]+"/8  ·  +"+score[0]*2+" XP");
                                   for(Button b:cells){b.setEnabled(false);b.setText("·");paintChoice(b,false);}
                               }else{
                                   result.setText("Ход "+(moves[0]+1)+"/8  ·  Звёзды: "+score[0]);
@@ -912,29 +671,472 @@ jobs:
                       }
                       add(panel,row,-2,7);
                   }
-                  new AlertDialog.Builder(this).setTitle("Поймай звёздочку")
-                      .setView(panel).setPositiveButton("Закрыть",null).show();
+                  new AlertDialog.Builder(this).setTitle("Поймай звёздочку").setView(panel).setPositiveButton("Закрыть",null).show();
               }
           
               private void showSettings(){
-                  new AlertDialog.Builder(this).setTitle("Настройки")
-                      .setItems(new String[]{"Изменить друга и комнату","Начать заново"},(dialog,which)->{
-                          if(which==0)showSetup(true);
-                          else new AlertDialog.Builder(this).setTitle("Начать заново?")
-                              .setMessage("Твой персонаж, фото и весь прогресс будут удалены.")
-                              .setNegativeButton("Отмена",null).setPositiveButton("Удалить",(d,w)->{
-                                  state.reset();avatarFile().delete();draftFile().delete();lastMessage="";showSetup(false);
-                              }).show();
-                      }).setNegativeButton("Закрыть",null).show();
+                  String[] labels={"Имя, характер и комната","Добавить виджет 2×2",
+                      "Сообщения друга: "+(state.notifications?"включены":"выключены"),
+                      "Уведомления Android","Импорт питомца из файла","Вернуться к чиби","Начать заново"};
+                  new AlertDialog.Builder(this).setTitle("Настройки").setItems(labels,(d,which)->{
+                      switch(which){
+                          case 0:showSetup(true);break;
+                          case 1:pinWidget();break;
+                          case 2:
+                              state.notifications=!state.notifications;state.save();
+                              if(state.notifications){askNotificationPermission(true);toast("Сообщения включены");}
+                              else{ReminderReceiver.cancel(this);toast("Сообщения выключены");}
+                              break;
+                          case 3:openNotificationSettings();break;
+                          case 4:openSpritePicker();break;
+                          case 5:state.useSprite=false;homeSprite=null;changed(state.level());break;
+                          case 6:new AlertDialog.Builder(this).setTitle("Начать заново?")
+                              .setMessage("Персонаж, выбранный спрайт и прогресс будут удалены.")
+                              .setNegativeButton("Отмена",null).setPositiveButton("Удалить",(dd,w)->{
+                                  state.reset();SpriteAtlas.file(this).delete();ReminderReceiver.cancel(this);
+                                  lastMessage="";homeSprite=null;FriendWidget.refreshAll(this);showSetup(false);
+                              }).show();break;
+                      }
+                  }).setNegativeButton("Закрыть",null).show();
+              }
+              private void pinWidget(){
+                  try{
+                      AppWidgetManager manager=AppWidgetManager.getInstance(this);
+                      if(manager.isRequestPinAppWidgetSupported()&&manager.requestPinAppWidget(new ComponentName(this,FriendWidget.class),null,null))return;
+                  }catch(Exception ignored){}
+                  toast("Удерживай рабочий стол → Виджеты → Mini Friend 2×2.");
+              }
+              private void askNotificationPermission(boolean manual){
+                  if(!state.created||!state.notifications||Build.VERSION.SDK_INT<33)return;
+                  if(checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED)return;
+                  boolean asked=state.prefs.getBoolean("notificationPrompted",false);
+                  if(asked&&!manual)return;
+                  if(asked&&!shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)){
+                      if(manual)openNotificationSettings();return;
+                  }
+                  state.prefs.edit().putBoolean("notificationPrompted",true).apply();
+                  requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},ASK_NOTIFICATIONS);
+              }
+              private void openNotificationSettings(){
+                  try{startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));}
+                  catch(Exception e){toast("Открой настройки уведомлений приложения в Android.");}
+              }
+              private void openSpritePicker(){
+                  Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);intent.setType("image/*");intent.addCategory(Intent.CATEGORY_OPENABLE);
+                  try{startActivityForResult(intent,PICK_SPRITE);}catch(Exception e){toast("Не удалось открыть файлы.");}
+              }
+              @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+                  super.onActivityResult(requestCode,resultCode,data);
+                  if(requestCode!=PICK_SPRITE||resultCode!=RESULT_OK||data==null||data.getData()==null||!state.created)return;
+                  try{
+                      homeSprite=SpriteAtlas.importAtlas(this,data.getData());state.useSprite=true;
+                      lastMessage="Привет! Я теперь в новом облике.";changed(state.level());
+                      if(homeScene!=null)homeScene.animateAction(ChibiArt.TOUCH);
+                  }catch(Exception e){toast("Не удалось импортировать. Нужен прозрачный спрайт-лист питомца 1536×1872 или 1536×2288.");}
+              }
+              private void toast(String message){Toast.makeText(this,message,Toast.LENGTH_SHORT).show();}
+              @Override public void onBackPressed(){if(!home&&editing)showHome();else super.onBackPressed();}
+          }
+          MF_V2_SOURCE_10_EOF
+          cat > "app/src/main/res/xml/friend_widget_info.xml" <<'MF_V2_SOURCE_11_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="110dp" android:minHeight="110dp"
+              android:targetCellWidth="2" android:targetCellHeight="2"
+              android:initialLayout="@layout/friend_widget"
+              android:previewImage="@drawable/ic_friend"
+              android:resizeMode="none" android:updatePeriodMillis="1800000"
+              android:widgetCategory="home_screen"/>
+          MF_V2_SOURCE_11_EOF
+          cat > "app/src/main/res/layout/friend_widget.xml" <<'MF_V2_SOURCE_12_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/widget_root" android:layout_width="match_parent"
+              android:layout_height="match_parent" android:orientation="vertical"
+              android:background="@drawable/widget_bg" android:padding="5dp" android:gravity="center">
+              <ViewFlipper android:id="@+id/widget_flipper" android:layout_width="match_parent"
+                  android:layout_height="0dp" android:layout_weight="1" android:autoStart="true" android:flipInterval="800">
+                  <ImageView android:id="@+id/widget_frame_0" android:layout_width="match_parent" android:layout_height="match_parent"
+                      android:scaleType="fitCenter" android:contentDescription="Мини-друг"/>
+                  <ImageView android:id="@+id/widget_frame_1" android:layout_width="match_parent" android:layout_height="match_parent"
+                      android:scaleType="fitCenter" android:contentDescription="Мини-друг"/>
+                  <ImageView android:id="@+id/widget_frame_2" android:layout_width="match_parent" android:layout_height="match_parent"
+                      android:scaleType="fitCenter" android:contentDescription="Мини-друг"/>
+              </ViewFlipper>
+              <TextView android:id="@+id/widget_name" android:layout_width="match_parent" android:layout_height="wrap_content"
+                  android:textColor="#F4F0FF" android:textStyle="bold" android:textSize="12sp"
+                  android:maxLines="1" android:ellipsize="end" android:gravity="center" android:text="Mini Friend"/>
+              <TextView android:id="@+id/widget_status" android:layout_width="match_parent" android:layout_height="wrap_content"
+                  android:textColor="#D0B9FF" android:textSize="10sp" android:maxLines="1" android:gravity="center" android:text="Нажми"/>
+          </LinearLayout>
+          MF_V2_SOURCE_12_EOF
+          cat > "app/src/main/res/drawable/widget_bg.xml" <<'MF_V2_SOURCE_13_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#E5222038"/><corners android:radius="20dp"/>
+              <stroke android:width="1dp" android:color="#665C88"/>
+          </shape>
+          MF_V2_SOURCE_13_EOF
+          cat > "app/src/main/res/drawable/ic_notification.xml" <<'MF_V2_SOURCE_14_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFFFF" android:pathData="M12,21 C9,18 2,13 2,8 C2,2 9,1 12,6 C15,1 22,2 22,8 C22,13 15,18 12,21 Z"/>
+          </vector>
+          MF_V2_SOURCE_14_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/StyleCatalog.java" <<'MF_V2_SOURCE_15_EOF'
+          package com.iwt.minifriend;
+          
+          final class StyleCatalog {
+              static final String[] NAMES={"Базовый","Куроко Тецуя","Акаши Сейджуро","Аомине Дайки","Кагами Тайга","Канеки Кен"};
+              static final String[] HAIR={"Мягкая каштановая","Небесный голубой","Алый пробор","Ночной синий","Красно-чёрный","Серебряный"};
+              static final String[] CLOTHES={"Уютная толстовка","Голубой спорт","Алый капитан","Тёмный баскетбол","Красный форвард","Чёрный плащ"};
+              static final int[] LEVELS={1,2,3,4,5,6};
+              static final int[] COLORS={0xffa78bfa,0xff75c9ed,0xffef637a,0xff536cbd,0xffe05565,0xffd5e0e9};
+              static int limit(int i){return Math.max(0,Math.min(NAMES.length-1,i));}
+              static boolean unlocked(int i,int level){return level>=LEVELS[limit(i)];}
+          }
+          MF_V2_SOURCE_15_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/ChibiArt.java" <<'MF_V2_SOURCE_16_EOF'
+          package com.iwt.minifriend;
+          
+          import android.graphics.*;
+          
+          final class ChibiArt {
+              static final int IDLE=0, FEED=1, SLEEP=2, WASH=3, PLAY=4, TOUCH=5;
+              static final int[] HAIR_COLORS={0xff77504b,0xff79c9ed,0xffc63f5d,0xff273b69,0xffb52b3a,0xffd7e3ed};
+              static final int[] HAIR_LIGHT={0xffa97968,0xffb0e8ff,0xfff17f93,0xff617cc5,0xffeb6978,0xfff5faff};
+              static final int[] CLOTH={0xff9776d8,0xffdcecf6,0xff31344f,0xff242e50,0xffc94356,0xff252633};
+              static final int[] TRIM={0xffd9c6ff,0xff4b99cb,0xffef637a,0xff627ed9,0xfff2d5d9,0xffb2bac6};
+              private static final int LINE=0xff332d45, SKIN=0xffffd6bd, SKIN_SHADE=0xffedb5aa, PINK=0xfff2a4b7;
+              private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+              private void color(int c){p.setColor(c);p.setStyle(Paint.Style.FILL);p.setShader(null);}
+              private void oval(Canvas c,float l,float t,float r,float b,int col){
+                  color(col);c.drawOval(l,t,r,b,p);
+              }
+              private void rr(Canvas c,float l,float t,float r,float b,float rad,int col){
+                  color(col);c.drawRoundRect(l,t,r,b,rad,rad,p);
+              }
+              private void line(Canvas c,float x,float y,float a,float b,float w,int col){
+                  color(col);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(w);c.drawLine(x,y,a,b,p);
+              }
+              private void path(Canvas c,Path x,int col,boolean outline){
+                  color(col);c.drawPath(x,p);
+                  if(outline){p.setColor(LINE);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.6f);p.setStrokeJoin(Paint.Join.ROUND);c.drawPath(x,p);p.setStyle(Paint.Style.FILL);}
+              }
+              private void arc(Canvas c,float l,float t,float r,float b,float start,float sweep,int col,float width){
+                  color(col);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);p.setStrokeCap(Paint.Cap.ROUND);
+                  c.drawArc(l,t,r,b,start,sweep,false,p);p.setStyle(Paint.Style.FILL);
+              }
+              static void draw(Canvas c,float left,float top,float size,int hair,int outfit,int expression,
+                               int action,float phase,float progress){
+                  ChibiArt a=new ChibiArt();
+                  a.render(c,left,top,size,StyleCatalog.limit(hair),StyleCatalog.limit(outfit),expression,action,phase,progress);
               }
           
-              private void toast(String message){Toast.makeText(this,message,Toast.LENGTH_SHORT).show();}
+              private void render(Canvas c,float left,float top,float size,int hair,int outfit,int face,int action,float phase,float progress){
+                  c.save();c.translate(left,top);c.scale(size/200f,size/200f);
+                  float bob=(float)Math.sin(phase*Math.PI*2)*2.1f;
+                  if(action==PLAY)bob-=(float)Math.sin(Math.max(0,Math.min(1,progress))*Math.PI)*16;
+                  if(action==SLEEP){bob+=6;face=1;}
+                  if(action==TOUCH||action==FEED||action==PLAY)face=0;
+                  oval(c,56,185,144,195,0x35312b43);
+                  c.translate(0,bob);
+                  int shirt=CLOTH[outfit],trim=TRIM[outfit],pants=outfit==1?0xff526a88:0xff34364c;
+                  // Legs and shoes.
+                  rr(c,77,151,98,184,8,LINE);rr(c,80,151,96,180,7,pants);
+                  rr(c,102,151,123,184,8,LINE);rr(c,104,151,120,180,7,pants);
+                  rr(c,70,176,99,189,6,LINE);rr(c,72,177,97,186,5,0xfff0eff7);
+                  rr(c,101,176,130,189,6,LINE);rr(c,103,177,128,186,5,0xfff0eff7);
+                  line(c,78,180,89,180,2,trim);line(c,111,180,122,180,2,trim);
+                  // Torso.
+                  Path body=new Path();
+                  body.moveTo(77,106);body.quadTo(100,99,123,106);
+                  body.quadTo(133,128,130,158);body.quadTo(100,165,70,158);
+                  body.quadTo(67,129,77,106);body.close();path(c,body,shirt,true);
+                  rr(c,75,151,125,158,3,trim);
+                  if(outfit==0){rr(c,87,135,113,149,7,0xff8064b9);line(c,90,111,93,131,2,trim);line(c,110,111,107,131,2,trim);}
+                  else if(outfit==5){line(c,100,111,100,157,2,trim);rr(c,77,119,84,151,3,0xff35394b);rr(c,116,119,123,151,3,0xff35394b);}
+                  else{line(c,81,120,81,150,3,trim);line(c,119,120,119,150,3,trim);
+                      rr(c,91,126,109,141,3,trim);rr(c,94,129,106,138,2,shirt);}
+                  // Arms, animated independently.
+                  float leftAngle=action==WASH?-24:action==PLAY?-28:0;
+                  float rightAngle=action==TOUCH?-120+(float)Math.sin(phase*6.28)*18:
+                      action==FEED?-116:action==WASH?38:action==PLAY?30:0;
+                  arm(c,75,113,leftAngle,true,shirt,trim);
+                  arm(c,125,113,rightAngle,false,shirt,trim);
+                  rr(c,89,94,111,111,7,LINE);rr(c,91,94,109,109,6,SKIN_SHADE);
           
-              @Override public void onBackPressed(){
-                  if(!home&&editing){draftFile().delete();showHome();}else super.onBackPressed();
+                  // Head silhouette and ears.
+                  oval(c,36,12,164,119,LINE);
+                  oval(c,32,63,53,88,LINE);oval(c,35,65,52,84,SKIN_SHADE);
+                  oval(c,147,63,168,88,LINE);oval(c,148,65,165,84,SKIN_SHADE);
+                  oval(c,40,17,160,116,SKIN);
+                  oval(c,47,83,73,100,PINK);oval(c,127,83,153,100,PINK);
+          
+                  // Eyes and expressions.
+                  int eye=hair==2?0xffb84258:hair==5?0xff677483:0xff3d6c93;
+                  boolean blink=(action==IDLE&&phase>.93f);
+                  if(face==1||blink){
+                      line(c,61,73,82,73,3,LINE);line(c,118,73,139,73,3,LINE);
+                  }else if(face==0){
+                      arc(c,59,64,84,82,200,145,LINE,3.8f);arc(c,116,64,141,82,200,145,LINE,3.8f);
+                  }else{
+                      oval(c,59,62,85,86,0xfffffbf7);oval(c,115,62,141,86,0xfffffbf7);
+                      oval(c,66,63,82,84,LINE);oval(c,118,63,134,84,LINE);
+                      oval(c,68,66,80,82,eye);oval(c,120,66,132,82,eye);
+                      oval(c,68,65,74,71,Color.WHITE);oval(c,120,65,126,71,Color.WHITE);
+                      line(c,59,64,84,64,2.2f,LINE);line(c,116,64,141,64,2.2f,LINE);
+                      if(face==2){line(c,59,57,79,51,2.4f,LINE);line(c,121,51,141,57,2.4f,LINE);}
+                      else if(face==4){line(c,59,52,82,61,3,LINE);line(c,118,61,141,52,3,LINE);}
+                  }
+                  line(c,99,80,97,84,1.8f,SKIN_SHADE);
+                  if(face==2||face==4)arc(c,91,92,109,104,200,140,LINE,2.6f);
+                  else if(face==1)oval(c,95,93,105,101,LINE);
+                  else if(face==0){oval(c,90,91,110,104,LINE);oval(c,94,97,106,103,0xfff38b9f);}
+                  else line(c,94,96,106,96,2.5f,LINE);
+          
+                  // Hair: distinct silhouettes and highlights.
+                  int hc=HAIR_COLORS[hair],hl=HAIR_LIGHT[hair];
+                  Path h=new Path();
+                  switch(hair){
+                      case 1:
+                          h.moveTo(39,70);h.lineTo(27,39);h.lineTo(43,38);h.lineTo(38,23);h.lineTo(58,26);
+                          h.lineTo(69,8);h.lineTo(82,20);h.lineTo(102,5);h.lineTo(116,20);h.lineTo(135,9);
+                          h.lineTo(142,25);h.lineTo(163,22);h.lineTo(159,39);h.lineTo(173,43);
+                          h.lineTo(160,70);h.lineTo(148,51);h.lineTo(136,42);h.lineTo(126,65);h.lineTo(112,44);
+                          h.lineTo(94,59);h.lineTo(84,39);h.lineTo(68,64);h.lineTo(55,47);h.close();break;
+                      case 2:
+                          h.moveTo(37,71);h.quadTo(20,25,58,14);h.quadTo(105,-1,142,14);h.quadTo(171,23,163,72);
+                          h.lineTo(148,56);h.lineTo(136,36);h.lineTo(112,64);h.lineTo(115,40);
+                          h.lineTo(85,62);h.lineTo(90,35);h.lineTo(61,56);h.lineTo(50,72);h.close();break;
+                      case 3:
+                          h.moveTo(40,70);h.lineTo(29,34);h.lineTo(44,23);h.lineTo(54,25);h.lineTo(62,12);h.lineTo(78,15);
+                          h.lineTo(91,6);h.lineTo(107,16);h.lineTo(127,10);h.lineTo(141,24);h.lineTo(158,24);
+                          h.lineTo(172,42);h.lineTo(162,73);h.lineTo(150,54);h.lineTo(140,46);
+                          h.lineTo(123,57);h.lineTo(108,43);h.lineTo(88,59);h.lineTo(76,45);h.lineTo(60,55);h.close();break;
+                      case 4:
+                          h.moveTo(38,70);h.lineTo(25,34);h.lineTo(46,37);h.lineTo(39,17);h.lineTo(62,25);h.lineTo(68,5);
+                          h.lineTo(87,22);h.lineTo(103,4);h.lineTo(119,20);h.lineTo(136,7);h.lineTo(147,24);h.lineTo(168,20);
+                          h.lineTo(161,41);h.lineTo(174,49);h.lineTo(159,72);h.lineTo(145,53);h.lineTo(130,61);
+                          h.lineTo(118,42);h.lineTo(100,54);h.lineTo(93,39);h.lineTo(73,62);h.lineTo(56,44);h.close();break;
+                      case 5:
+                          h.moveTo(37,74);h.quadTo(20,40,43,20);h.quadTo(76,1,112,10);h.quadTo(162,5,171,45);h.lineTo(159,82);
+                          h.lineTo(144,54);h.lineTo(132,75);h.lineTo(117,40);h.lineTo(102,73);h.lineTo(91,39);
+                          h.lineTo(69,66);h.lineTo(59,43);h.lineTo(48,77);h.close();break;
+                      default:
+                          h.moveTo(39,70);h.quadTo(24,36,43,21);h.quadTo(68,1,104,10);h.quadTo(145,3,160,29);
+                          h.quadTo(173,47,161,71);h.lineTo(149,49);h.quadTo(124,29,116,59);h.lineTo(102,41);
+                          h.quadTo(83,38,70,60);h.lineTo(60,42);h.lineTo(48,69);h.close();
+                  }
+                  path(c,h,hc,true);
+                  line(c,64,24,80,18,3,hl); line(c,91,20,110,18,3,hl);line(c,126,20,144,29,3,hl);
+                  if(hair==4){Path dark=new Path();dark.moveTo(119,20);dark.lineTo(136,7);dark.lineTo(147,24);dark.lineTo(157,35);dark.lineTo(130,29);dark.close();path(c,dark,0xff392a37,false);}
+                  // Action effects only for the in-app original chibi.
+                  if(action==FEED){
+                      oval(c,136,97,157,119,0xffef626f);oval(c,148,97,166,119,0xffef626f);
+                      line(c,151,100,151,92,3,0xff3e704f);oval(c,151,90,160,95,0xff70ba84);
+                  }else if(action==WASH){
+                      for(int i=0;i<5;i++){float x=43+i*29;float y=122-(float)Math.sin((progress+i*.17)*6.28)*12;
+                          oval(c,x,y,x+12,y+12,0x90d9f3ff);oval(c,x+3,y+3,x+6,y+6,0xfff1ffff);}
+                  }else if(action==SLEEP){
+                      line(c,157,23,168,23,2,0xffd3c7ff);line(c,168,23,157,36,2,0xffd3c7ff);line(c,157,36,168,36,2,0xffd3c7ff);
+                  }else if(action==TOUCH||action==PLAY){
+                      Path heart=new Path();heart.moveTo(176,65);heart.cubicTo(158,54,164,43,176,50);
+                      heart.cubicTo(187,39,202,52,176,65);path(c,heart,0xfff19ab7,false);
+                  }
+                  c.restore();
+              }
+          
+              private void arm(Canvas c,float x,float y,float angle,boolean left,int shirt,int trim){
+                  c.save();c.rotate(angle,x,y);
+                  float l=left?x-15:x-4,r=left?x+4:x+15;
+                  rr(c,l,y,l+(r-l),y+39,8,LINE);rr(c,l+2,y+2,r-2,y+30,7,shirt);
+                  rr(c,l+2,y+23,r-2,y+31,3,trim);oval(c,l+2,y+27,r-2,y+38,SKIN);
+                  c.restore();
+              }
+          
+              static Bitmap widgetFrame(int hair,int outfit,int expression,int action,int frame){
+                  Bitmap b=Bitmap.createBitmap(160,160,Bitmap.Config.ARGB_8888);
+                  Canvas c=new Canvas(b);draw(c,0,1,160,hair,outfit,expression,action,frame/3f,frame/3f);return b;
               }
           }
-          MF_SOURCE_10_EOF
+          MF_V2_SOURCE_16_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/SpriteAtlas.java" <<'MF_V2_SOURCE_17_EOF'
+          package com.iwt.minifriend;
+          
+          import android.content.Context;
+          import android.graphics.*;
+          import android.net.Uri;
+          import java.io.*;
+          import java.nio.file.Files;
+          import java.nio.file.StandardCopyOption;
+          
+          final class SpriteAtlas {
+              private static final String FILE="pet_atlas.png";
+              static File file(Context c){return new File(c.getFilesDir(),FILE);}
+              static Bitmap load(Context c){
+                  if(!file(c).exists())return null;
+                  return BitmapFactory.decodeFile(file(c).getAbsolutePath());
+              }
+              static Bitmap importAtlas(Context c,Uri uri) throws Exception{
+                  BitmapFactory.Options o=new BitmapFactory.Options();
+                  o.inJustDecodeBounds=true;
+                  try(InputStream s=c.getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(s,null,o);}
+                  if(o.outWidth!=1536||(o.outHeight!=1872&&o.outHeight!=2288))throw new IOException("Нужен файл питомца 1536×1872 или 1536×2288.");
+                  o.inJustDecodeBounds=false;o.inPreferredConfig=Bitmap.Config.ARGB_8888;
+                  Bitmap img;
+                  try(InputStream s=c.getContentResolver().openInputStream(uri)){img=BitmapFactory.decodeStream(s,null,o);}
+                  if(img==null||!img.hasAlpha()||Color.alpha(img.getPixel(0,0))>16)throw new IOException("Нужен спрайт-лист с прозрачным фоном.");
+                  File tmp=new File(c.getFilesDir(),"pet_atlas.tmp");
+                  try(FileOutputStream s=new FileOutputStream(tmp)){if(!img.compress(Bitmap.CompressFormat.PNG,100,s))throw new IOException("Не удалось сохранить файл.");}
+                  Files.move(tmp.toPath(),file(c).toPath(),StandardCopyOption.REPLACE_EXISTING);
+                  return img;
+              }
+              static void draw(Canvas c,Bitmap sheet,float left,float top,float size,int expression,int action,int frame){
+                  if(sheet==null)return;
+                  int row=0,count=6;
+                  if(action==ChibiArt.TOUCH){row=3;count=4;}
+                  else if(action==ChibiArt.PLAY){row=4;count=5;}
+                  else if(action==ChibiArt.FEED){row=6;count=6;}
+                  else if(action==ChibiArt.WASH){row=7;count=6;}
+                  else if(expression==2||expression==4){row=5;count=8;}
+                  int col=Math.floorMod(frame,count);
+                  Rect src=new Rect(col*192,row*208,col*192+192,row*208+208);
+                  float w=size*192f/208;
+                  RectF dst=new RectF(left+(size-w)/2,top,left+(size+w)/2,top+size);
+                  c.drawBitmap(sheet,src,dst,new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG));
+              }
+              static Bitmap widgetFrame(Bitmap sheet,int expression,int action,int frame){
+                  Bitmap img=Bitmap.createBitmap(160,160,Bitmap.Config.ARGB_8888);
+                  draw(new Canvas(img),sheet,0,0,160,expression,action,frame);
+                  return img;
+              }
+          }
+          MF_V2_SOURCE_17_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/ReminderReceiver.java" <<'MF_V2_SOURCE_18_EOF'
+          package com.iwt.minifriend;
+          
+          import android.Manifest;
+          import android.app.*;
+          import android.content.*;
+          import android.content.pm.PackageManager;
+          import android.os.Build;
+          import android.os.SystemClock;
+          
+          public class ReminderReceiver extends BroadcastReceiver {
+              static final String CHANNEL="friend_messages", ACTION="com.iwt.minifriend.REMIND";
+              private static final int REMINDER_ID=201, NOTIFICATION_ID=202;
+              private static final long INTERVAL=4L*60*60*1000;
+          
+              static void configureChannel(Context c){
+                  NotificationManager nm=c.getSystemService(NotificationManager.class);
+                  if(nm!=null){
+                      NotificationChannel ch=new NotificationChannel(CHANNEL,"Сообщения друга",NotificationManager.IMPORTANCE_DEFAULT);
+                      ch.setDescription("Редкие сообщения от мини-друга");
+                      nm.createNotificationChannel(ch);
+                  }
+              }
+          
+              private static PendingIntent alarm(Context c){
+                  return PendingIntent.getBroadcast(c,REMINDER_ID,new Intent(c,ReminderReceiver.class).setAction(ACTION),
+                      PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+              }
+              static void cancel(Context c){
+                  AlarmManager am=c.getSystemService(AlarmManager.class);
+                  if(am!=null)am.cancel(alarm(c));
+              }
+              static void schedule(Context c){
+                  FriendState s=new FriendState(c);
+                  if(!s.created||!s.notifications){cancel(c);return;}
+                  AlarmManager am=c.getSystemService(AlarmManager.class);
+                  if(am!=null){
+                      // Inexact alarm, without requesting exact-alarm privileges.
+                      am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                          SystemClock.elapsedRealtime()+INTERVAL,alarm(c));
+                  }
+              }
+          
+              @Override public void onReceive(Context context,Intent intent){
+                  if(Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())){schedule(context);return;}
+                  if(!ACTION.equals(intent.getAction()))return;
+                  FriendState s=new FriendState(context);
+                  if(!s.created||!s.notifications)return;
+                  configureChannel(context);
+                  NotificationManager nm=context.getSystemService(NotificationManager.class);
+                  boolean granted=Build.VERSION.SDK_INT<33||context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED;
+                  if(granted&&nm!=null&&nm.areNotificationsEnabled()){
+                      String msg=s.reminderText();s.lastNote=msg;s.lastNoteTime=System.currentTimeMillis();s.save();
+                      Intent open=new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                      PendingIntent pi=PendingIntent.getActivity(context,NOTIFICATION_ID,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+                      Notification n=new Notification.Builder(context,CHANNEL)
+                          .setSmallIcon(R.drawable.ic_notification).setContentTitle(s.name)
+                          .setContentText(msg).setStyle(new Notification.BigTextStyle().bigText(msg))
+                          .setContentIntent(pi).setAutoCancel(true).build();
+                      try{nm.notify(NOTIFICATION_ID,n);}catch(SecurityException ignored){}
+                      FriendWidget.refreshAll(context);
+                  }
+                  schedule(context);
+              }
+          }
+          MF_V2_SOURCE_18_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/FriendWidget.java" <<'MF_V2_SOURCE_19_EOF'
+          package com.iwt.minifriend;
+          
+          import android.app.PendingIntent;
+          import android.appwidget.*;
+          import android.content.*;
+          import android.graphics.Bitmap;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.widget.RemoteViews;
+          
+          public class FriendWidget extends AppWidgetProvider {
+              static final String TAP="com.iwt.minifriend.WIDGET_TAP";
+              static void refreshAll(Context c){
+                  refresh(c,AppWidgetManager.getInstance(c),false);
+              }
+              private static void refresh(Context c,AppWidgetManager m,boolean wave){
+                  int[] ids=m.getAppWidgetIds(new ComponentName(c,FriendWidget.class));
+                  if(ids.length==0)return;
+                  FriendState s=new FriendState(c);
+                  if(s.created)s.save();
+                  int action=wave?ChibiArt.TOUCH:ChibiArt.IDLE;
+                  int[] frameIds={R.id.widget_frame_0,R.id.widget_frame_1,R.id.widget_frame_2};
+                  Bitmap atlas=s.useSprite?SpriteAtlas.load(c):null;
+                  Bitmap[] pictures=new Bitmap[3];
+                  for(int i=0;i<3;i++)pictures[i]=atlas==null?
+                      ChibiArt.widgetFrame(s.hair,s.outfit,s.expression(),action,i):
+                      SpriteAtlas.widgetFrame(atlas,s.expression(),action,i*2);
+                  // Each bitmap is small enough for a RemoteViews transaction.
+                  for(int id:ids){
+                      RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.friend_widget);
+                      for(int i=0;i<3;i++)v.setImageViewBitmap(frameIds[i],pictures[i]);
+                      v.setTextViewText(R.id.widget_name,s.created?s.name:"Mini Friend");
+                      v.setTextViewText(R.id.widget_status,s.created?(wave?"Привет!":s.emotion()):"Создать друга");
+                      Intent open=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                      PendingIntent launch=PendingIntent.getActivity(c,id,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+                      PendingIntent tap=PendingIntent.getBroadcast(c,id,new Intent(c,FriendWidget.class).setAction(TAP)
+                          .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+                      for(int frame:frameIds)v.setOnClickPendingIntent(frame,s.created?tap:launch);
+                      v.setOnClickPendingIntent(R.id.widget_name,launch);v.setOnClickPendingIntent(R.id.widget_status,launch);
+                      m.updateAppWidget(id,v);
+                  }
+              }
+              @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){refresh(c,m,false);}
+              @Override public void onReceive(Context c,Intent intent){
+                  if(TAP.equals(intent.getAction())){
+                      FriendState s=new FriendState(c);
+                      if(s.created){
+                          s.touch();s.save();refresh(c,AppWidgetManager.getInstance(c),true);
+                          PendingResult pending=goAsync();Context app=c.getApplicationContext();
+                          new Handler(Looper.getMainLooper()).postDelayed(()->{
+                              try{refresh(app,AppWidgetManager.getInstance(app),false);}finally{pending.finish();}
+                          },2600);
+                      }
+                  }else super.onReceive(c,intent);
+              }
+          }
+          MF_V2_SOURCE_19_EOF
       - name: Verify Android SDK
         run: |
           test -d "$ANDROID_HOME/platforms/android-35"
@@ -942,11 +1144,1164 @@ jobs:
       - name: Build APK
         run: |
           gradle --no-daemon :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk Mini-Friend-v1.apk
+          cp app/build/outputs/apk/debug/app-debug.apk Mini-Friend-v2.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Mini-Friend-APK
-          path: Mini-Friend-v1.apk
+          name: Mini-Friend-APK-v2
+          path: Mini-Friend-v2.apk
+          if-no-files-found: error
+          retention-days: 30 name: Build Mini Friend APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Generate project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "app" "app/src/main" "app/src/main/res/values" "app/src/main/res/drawable" "app/src/main/java/com/iwt/minifriend" "app/src/main/res/xml" "app/src/main/res/layout"
+          cat > "settings.gradle" <<'MF_V2_SOURCE_1_EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "MiniFriend"
+          include ':app'
+          MF_V2_SOURCE_1_EOF
+          cat > "build.gradle" <<'MF_V2_SOURCE_2_EOF'
+          plugins {
+              id 'com.android.application' version '8.7.3' apply false
+          }
+          MF_V2_SOURCE_2_EOF
+          cat > "gradle.properties" <<'MF_V2_SOURCE_3_EOF'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=false
+          MF_V2_SOURCE_3_EOF
+          cat > "app/build.gradle" <<'MF_V2_SOURCE_4_EOF'
+          plugins {
+              id 'com.android.application'
+          }
+          android {
+              namespace 'com.iwt.minifriend'
+              compileSdk 35
+              defaultConfig {
+                  applicationId 'com.iwt.minifriend'
+                  minSdk 26
+                  targetSdk 34
+                  versionCode 2
+                  versionName '2.0'
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          MF_V2_SOURCE_4_EOF
+          cat > "app/src/main/AndroidManifest.xml" <<'MF_V2_SOURCE_5_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+              <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+              <application android:allowBackup="false" android:label="Mini Friend"
+                  android:icon="@drawable/ic_friend" android:theme="@style/AppTheme" android:supportsRtl="true">
+                  <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+                  <receiver android:name=".ReminderReceiver" android:exported="false">
+                      <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter>
+                  </receiver>
+                  <receiver android:name=".FriendWidget" android:label="Mini Friend 2×2" android:exported="false">
+                      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+                      <meta-data android:name="android.appwidget.provider" android:resource="@xml/friend_widget_info"/>
+                  </receiver>
+              </application>
+          </manifest>
+          MF_V2_SOURCE_5_EOF
+          cat > "app/src/main/res/values/styles.xml" <<'MF_V2_SOURCE_6_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+                  <item name="android:fontFamily">sans</item>
+                  <item name="android:windowBackground">#10121D</item>
+                  <item name="android:colorAccent">#B59CFF</item>
+                  <item name="android:statusBarColor">#10121D</item>
+                  <item name="android:navigationBarColor">#10121D</item>
+                  <item name="android:windowLightStatusBar">false</item>
+                  <item name="android:windowLightNavigationBar">false</item>
+                  <item name="android:windowActionModeOverlay">true</item>
+              </style>
+          </resources>
+          MF_V2_SOURCE_6_EOF
+          cat > "app/src/main/res/drawable/ic_friend.xml" <<'MF_V2_SOURCE_7_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#272349" android:pathData="M0,0h108v108h-108z"/>
+              <path android:fillColor="#B49AFF" android:pathData="M32,73 Q54,55 76,73 L83,102 L25,102 Z"/>
+              <path android:fillColor="#FFD5BD" android:pathData="M18,47 C18,24 33,17 54,17 C75,17 90,24 90,47 C90,70 76,82 54,82 C32,82 18,70 18,47 Z"/>
+              <path android:fillColor="#6BB5E8" android:pathData="M16,47 L13,29 L25,31 L19,17 L34,21 L42,7 L52,17 L67,7 L75,21 L90,16 L95,35 L91,52 L80,43 L71,26 L63,44 L48,31 L37,47 L30,34 Z"/>
+              <path android:fillColor="#29324A" android:pathData="M34,49a5,7 0,1 0,10 0a5,7 0,1 0,-10 0 M64,49a5,7 0,1 0,10 0a5,7 0,1 0,-10 0 M46,65 Q54,72 62,65 Q54,77 46,65"/>
+              <path android:fillColor="#FFB2C7" android:pathData="M25,61a7,4 0,1 0,14 0a7,4 0,1 0,-14 0 M69,61a7,4 0,1 0,14 0a7,4 0,1 0,-14 0"/>
+          </vector>
+          MF_V2_SOURCE_7_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/FriendState.java" <<'MF_V2_SOURCE_8_EOF'
+          package com.iwt.minifriend;
+          
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          
+          final class FriendState {
+              final SharedPreferences prefs;
+              boolean created, notifications=true, useSprite=false;
+              String name="", lastNote="";
+              int personality, room, xp, hair, outfit;
+              float food=85, energy=85, mood=85, clean=85;
+              long last, lastTap, lastNoteTime;
+              FriendState(Context context) {
+                  prefs=context.getSharedPreferences("mini_friend",Context.MODE_PRIVATE);
+                  created=prefs.getBoolean("created",false);
+                  name=prefs.getString("name","");
+                  personality=Math.max(0,Math.min(3,prefs.getInt("personality",0)));
+                  room=Math.max(0,Math.min(2,prefs.getInt("room",0)));
+                  xp=Math.max(0,Math.min(999999,prefs.getInt("xp",0)));
+                  hair=StyleCatalog.limit(prefs.getInt("hair",0));
+                  outfit=StyleCatalog.limit(prefs.getInt("outfit",0));
+                  if(!StyleCatalog.unlocked(hair,level()))hair=0;
+                  if(!StyleCatalog.unlocked(outfit,level()))outfit=0;
+                  food=clamp(prefs.getFloat("food",85));
+                  energy=clamp(prefs.getFloat("energy",85));
+                  mood=clamp(prefs.getFloat("mood",85));
+                  clean=clamp(prefs.getFloat("clean",85));
+                  last=prefs.getLong("last",System.currentTimeMillis());
+                  lastTap=prefs.getLong("lastTap",0);
+                  lastNote=prefs.getString("lastNote","");
+                  lastNoteTime=prefs.getLong("lastNoteTime",0);
+                  notifications=prefs.getBoolean("notifications",true);
+                  useSprite=prefs.getBoolean("useSprite",false);
+                  advance();
+              }
+              static float clamp(float v){return Math.max(0,Math.min(100,v));}
+              void advance(){
+                  long now=System.currentTimeMillis();
+                  if(created){
+                      double h=Math.max(0,Math.min(72,(now-last)/3600000.0));
+                      food=clamp(food-(float)(5*h));
+                      energy=clamp(energy-(float)(3*h));
+                      mood=clamp(mood-(float)(2.5*h));
+                      clean=clamp(clean-(float)(3*h));
+                  }
+                  last=now;
+              }
+              int level(){return 1+xp/60;}
+              void gain(int a){xp=Math.min(999999,xp+Math.max(0,a));}
+              int expression(){
+                  if(energy<25)return 1;
+                  if(mood<20)return 4;
+                  if(mood<45||food<25||clean<25)return 2;
+                  if(mood>=75)return 0;
+                  return 3;
+              }
+              String emotion(){
+                  switch(expression()){
+                      case 1:return "Устал";
+                      case 2:return "Грустный";
+                      case 4:return "Недоволен";
+                      case 0:return "Радостный";
+                      default:return "Спокойный";
+                  }
+              }
+              String need(){
+                  if(food<25)return "Проголодался. Накорми меня?";
+                  if(energy<25)return "Я немного устал.";
+                  if(clean<25)return "Хочу умыться!";
+                  if(mood<45)return "Побудь со мной, пожалуйста.";
+                  if(mood>=80)return "Сегодня отличный день!";
+                  return "Мне хорошо рядом с тобой.";
+              }
+              String reminderText(){
+                  if(food<40||energy<30||clean<35||mood<45)return need();
+                  String[] notes={"Привет! Как твоё настроение?","Заглядывай, поболтаем.","Слышь, друг, не пропадай!","Я тут. Просто хотел поздороваться."};
+                  return notes[personality];
+              }
+              boolean touch(){
+                  advance();
+                  long now=System.currentTimeMillis();
+                  if(now-lastTap<20000)return false;
+                  lastTap=now;
+                  if(mood<99){mood=clamp(mood+2);gain(1);}
+                  return true;
+              }
+              String care(int action){
+                  advance();
+                  switch(action){
+                      case 0:
+                          if(food>=99)return "Спасибо, я уже наелся!";
+                          food=clamp(food+26);mood=clamp(mood+4);gain(5);return "М-м-м, очень вкусно!";
+                      case 1:
+                          if(energy>=99)return "Я уже полон сил!";
+                          energy=clamp(energy+35);gain(4);return "Отдохнул. Теперь можно веселиться!";
+                      case 2:
+                          if(clean>=99)return "Я уже чистенький!";
+                          clean=clamp(clean+35);mood=clamp(mood+5);gain(4);return "Теперь я как новенький!";
+                      default:
+                          if(energy<10||food<10)return "Сначала поедим или отдохнём.";
+                          if(mood>=99)return "Я и так счастлив!";
+                          mood=clamp(mood+20);energy=clamp(energy-8);food=clamp(food-5);gain(6);return "Вот это было весело!";
+                  }
+              }
+              boolean canPlay(){advance();return energy>=10&&food>=10;}
+              void finishGame(int score){
+                  advance();mood=clamp(mood+8+score);energy=clamp(energy-10);
+                  food=clamp(food-6);gain(score*2);
+              }
+              void save(){
+                  prefs.edit().putBoolean("created",created).putString("name",name)
+                      .putInt("personality",personality).putInt("room",room)
+                      .putInt("xp",xp).putInt("hair",hair).putInt("outfit",outfit)
+                      .putFloat("food",food).putFloat("energy",energy).putFloat("mood",mood)
+                      .putFloat("clean",clean).putLong("last",last).putLong("lastTap",lastTap)
+                      .putBoolean("notifications",notifications).putBoolean("useSprite",useSprite)
+                      .putString("lastNote",lastNote).putLong("lastNoteTime",lastNoteTime).apply();
+              }
+              void reset(){
+                  prefs.edit().clear().apply();
+                  created=false;name="";personality=room=xp=hair=outfit=0;
+                  food=energy=mood=clean=85;last=System.currentTimeMillis();lastTap=0;
+                  lastNote="";lastNoteTime=0;notifications=true;useSprite=false;
+              }
+          }
+          MF_V2_SOURCE_8_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/PetScene.java" <<'MF_V2_SOURCE_9_EOF'
+          package com.iwt.minifriend;
+          
+          import android.content.Context;
+          import android.graphics.*;
+          import android.os.SystemClock;
+          import android.view.View;
+          
+          final class PetScene extends View {
+              private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+              private int hair,outfit,room,expression,action=ChibiArt.IDLE;
+              private Bitmap sprite;
+              private long started,until;
+              private static final int[][] PALETTES={
+                  {0xff272449,0xff43365d,0xff1d203b,0xff7763aa,0xffb49bff},
+                  {0xff25473f,0xff356257,0xff142e2c,0xff609d87,0xffa0e9ce},
+                  {0xff472d46,0xff654153,0xff2e2034,0xffa26b83,0xffffb6a4}
+              };
+              PetScene(Context c){super(c);setContentDescription("Чиби в комнате");}
+              void setFriend(int hair,int outfit,int room,Bitmap sprite,int expression){
+                  this.hair=StyleCatalog.limit(hair);this.outfit=StyleCatalog.limit(outfit);
+                  this.room=Math.max(0,Math.min(2,room));this.sprite=sprite;this.expression=expression;invalidate();
+              }
+              void animateAction(int action){
+                  this.action=action;started=SystemClock.uptimeMillis();until=started+1800;invalidate();
+              }
+              @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)invalidate();}
+              private void color(int c){p.setShader(null);p.setColor(c);p.setStyle(Paint.Style.FILL);}
+              private void rounded(Canvas c,float l,float t,float r,float b,float rad,int col){color(col);c.drawRoundRect(l,t,r,b,rad,rad,p);}
+              private void oval(Canvas c,float l,float t,float r,float b,int col){color(col);c.drawOval(l,t,r,b,p);}
+              private void line(Canvas c,float x,float y,float a,float b,float width,int col){color(col);p.setStrokeWidth(width);p.setStrokeCap(Paint.Cap.ROUND);c.drawLine(x,y,a,b,p);}
+              private void star(Canvas c,float x,float y,float s,int col){
+                  Path path=new Path();path.moveTo(x,y-s);path.lineTo(x+s*.28f,y-s*.28f);path.lineTo(x+s,y);
+                  path.lineTo(x+s*.28f,y+s*.28f);path.lineTo(x,y+s);path.lineTo(x-s*.28f,y+s*.28f);
+                  path.lineTo(x-s,y);path.lineTo(x-s*.28f,y-s*.28f);path.close();color(col);c.drawPath(path,p);
+              }
+              @Override protected void onDraw(Canvas c){
+                  super.onDraw(c);if(getWidth()==0||getHeight()==0)return;
+                  long now=SystemClock.uptimeMillis();boolean active=now<until;
+                  int act=active?action:ChibiArt.IDLE;float progress=active?(now-started)/(float)(until-started):0;
+                  float phase=(now%1800)/1800f;
+                  c.save();c.scale(getWidth()/360f,getHeight()/240f);
+                  Path clip=new Path();clip.addRoundRect(new RectF(0,0,360,240),19,19,Path.Direction.CW);c.clipPath(clip);
+                  int[] a=PALETTES[room];
+                  p.setShader(new LinearGradient(0,0,340,240,a[0],a[1],Shader.TileMode.CLAMP));p.setStyle(Paint.Style.FILL);c.drawRect(0,0,360,240,p);p.setShader(null);
+                  rounded(c,22,22,120,112,12,0xff121a30);rounded(c,28,28,114,106,8,0xff202c49);
+                  if(room==0){oval(c,48,38,77,67,0xffe6d6a8);oval(c,57,33,82,59,0xff202c49);star(c,89,48,4,0xffd0c4ef);}
+                  else{oval(c,53,43,78,68,room==1?0xffade7b7:0xfffbc3a2);star(c,89,48,4,a[4]);}
+                  line(c,71,29,71,105,3,0xff48506d);line(c,29,67,113,67,3,0xff48506d);
+                  color(a[2]);c.drawRect(0,173,360,240,p);line(c,0,174,360,174,2,a[3]);
+                  for(int i=0;i<5;i++)line(c,24+i*75,235,87+i*56,175,1.3f,a[0]);
+                  oval(c,78,185,282,225,a[3]);oval(c,91,190,269,220,a[1]);
+                  rounded(c,294,173,343,186,5,0xff513b4a);rounded(c,315,94,320,174,2,0xff4b3847);
+                  oval(c,298,169,337,178,0xff604854);Path lamp=new Path();lamp.moveTo(318,45);lamp.lineTo(291,101);lamp.lineTo(344,101);lamp.close();color(0xfff1c99e);c.drawPath(lamp,p);
+                  oval(c,291,95,344,107,0xffffdab7);star(c,146,44,4,a[4]);star(c,246,61,6,a[4]);
+                  if(sprite!=null)SpriteAtlas.draw(c,sprite,80,10,200,expression,act,(int)(now/130));
+                  else ChibiArt.draw(c,77,12,206,hair,outfit,expression,act,phase,progress);
+                  c.restore();
+                  if(isShown()&&hasWindowFocus())postInvalidateDelayed(active?40:95);
+              }
+          }
+          MF_V2_SOURCE_9_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/MainActivity.java" <<'MF_V2_SOURCE_10_EOF'
+          package com.iwt.minifriend;
+          
+          import android.Manifest;
+          import android.app.Activity;
+          import android.app.AlertDialog;
+          import android.appwidget.AppWidgetManager;
+          import android.content.ComponentName;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.content.res.ColorStateList;
+          import android.graphics.Bitmap;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.GradientDrawable;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.provider.Settings;
+          import android.text.InputFilter;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.view.ViewGroup;
+          import android.widget.*;
+          import java.util.Locale;
+          import java.util.Random;
+          import java.util.function.IntConsumer;
+          
+          public class MainActivity extends Activity {
+              private static final int BG=0xff10121d,CARD=0xff1b1e2c,SURFACE=0xff273044,
+                  TEXT=0xfff2eeff,MUTED=0xffaeb3cc,ACCENT=0xffb49aff,DARK=0xff241a44;
+              private static final int PICK_SPRITE=1201,ASK_NOTIFICATIONS=1202;
+              private static final String[] PERSONALITIES={"Добрый","Весёлый","Дерзкий","Спокойный"};
+              private static final String[] ROOMS={"Ночь","Лес","Закат"};
+              private static final String[] STAT_NAMES={"Сытость","Энергия","Настроение","Чистота"};
+              private static final int[] STAT_COLORS={0xffffb68c,0xff85c9ff,0xffc7a6fd,0xff8bdcbf};
+              private final Random random=new Random();
+              private final Handler handler=new Handler(Looper.getMainLooper());
+              private FriendState state;
+              private LinearLayout root;
+              private final TextView[] meterValues=new TextView[4];
+              private final ProgressBar[] meters=new ProgressBar[4];
+              private TextView statusText,emotionText,levelText;
+              private ProgressBar friendshipBar;
+              private PetScene homeScene,setupScene;
+              private boolean home=false,editing=false;
+              private String lastMessage="";
+              private EditText nameInput;
+              private int draftPersonality,draftRoom;
+              private Bitmap homeSprite;
+              private final Runnable tick=new Runnable(){
+                  @Override public void run(){
+                      if(state!=null&&state.created){
+                          state.advance();state.save();
+                          if(home){lastMessage="";updateHome();}
+                      }
+                      handler.postDelayed(this,30000);
+                  }
+              };
+          
+              @Override public void onCreate(Bundle b){
+                  super.onCreate(b);
+                  getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+                  ReminderReceiver.configureChannel(this);
+                  state=new FriendState(this);
+                  if(state.created){state.save();showHome();}else showSetup(false);
+              }
+              @Override protected void onResume(){
+                  super.onResume();
+                  ReminderReceiver.cancel(this);
+                  state=new FriendState(this);
+                  if(state.created){
+                      state.save();
+                      if(home){
+                          if(state.useSprite&&homeSprite==null)homeSprite=SpriteAtlas.load(this);
+                          if(!state.useSprite)homeSprite=null;
+                          updateHome();
+                      }
+                  }
+                  handler.removeCallbacks(tick);handler.postDelayed(tick,30000);
+              }
+              @Override protected void onPause(){
+                  handler.removeCallbacks(tick);
+                  if(state!=null&&state.created){state.advance();state.save();ReminderReceiver.schedule(this);FriendWidget.refreshAll(this);}
+                  super.onPause();
+              }
+          
+              private int dp(float v){return Math.round(v*getResources().getDisplayMetrics().density);}
+              private GradientDrawable shape(int color,float radius){
+                  GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;
+              }
+              private LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
+              private LinearLayout horizontal(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
+              private TextView text(String value,float size,int color,boolean bold){
+                  TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);
+                  if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;
+              }
+              private void add(LinearLayout parent,View child,int height,int bottom){
+                  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,height<0?height:dp(height));
+                  lp.bottomMargin=dp(bottom);parent.addView(child,lp);
+              }
+              private void weighted(LinearLayout parent,View child,int height,int right){
+                  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,height<0?height:dp(height),1f);
+                  lp.rightMargin=dp(right);parent.addView(child,lp);
+              }
+              private LinearLayout box(int color,int padding){
+                  LinearLayout l=vertical();l.setBackground(shape(color,18));l.setPadding(dp(padding),dp(padding),dp(padding),dp(padding));return l;
+              }
+              private Button button(String label,boolean primary){
+                  Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextSize(15);
+                  b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);b.setMinHeight(dp(44));b.setMinimumHeight(0);
+                  b.setPadding(dp(6),dp(7),dp(6),dp(7));b.setElevation(0f);b.setStateListAnimator(null);
+                  b.setBackgroundTintList(null);paintChoice(b,primary);return b;
+              }
+              private void paintChoice(Button b,boolean selected){
+                  b.setBackground(shape(selected?ACCENT:SURFACE,14));b.setTextColor(selected?DARK:TEXT);
+              }
+              private EditText input(String hint,String initial){
+                  EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setText(initial);
+                  e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setTextSize(16);
+                  e.setBackground(shape(SURFACE,14));e.setPadding(dp(14),dp(14),dp(14),dp(14));return e;
+              }
+              private void screen(){
+                  ScrollView s=new ScrollView(this);s.setFillViewport(true);s.setBackgroundColor(BG);s.setVerticalScrollBarEnabled(false);
+                  root=vertical();root.setPadding(dp(18),dp(16),dp(18),dp(24));s.addView(root,new ScrollView.LayoutParams(-1,-2));setContentView(s);
+              }
+              private void heading(LinearLayout parent,String value){add(parent,text(value,15,TEXT,true),-2,7);}
+              private Button[] options(LinearLayout parent,String[] values,int chosen,int perRow,IntConsumer change){
+                  Button[] bs=new Button[values.length];
+                  for(int i=0;i<values.length;i+=perRow){
+                      LinearLayout row=horizontal();int end=Math.min(i+perRow,values.length);
+                      for(int j=i;j<end;j++){
+                          final int at=j;Button b=button(values[j],j==chosen);b.setTextSize(13);bs[j]=b;
+                          weighted(row,b,47,j==end-1?0:6);
+                          b.setOnClickListener(v->{for(int k=0;k<bs.length;k++)if(bs[k]!=null)paintChoice(bs[k],k==at);change.accept(at);});
+                      }
+                      add(parent,row,-2,7);
+                  }
+                  return bs;
+              }
+          
+              private void showSetup(boolean edit){
+                  home=false;editing=edit;draftRoom=edit?state.room:0;draftPersonality=edit?state.personality:0;
+                  screen();
+                  add(root,text(edit?"Твой друг":"Mini Friend",30,TEXT,true),-2,4);
+                  add(root,text(edit?"Настрой имя, характер и комнату":"Познакомься со своим чиби. Наряды и причёски откроются с уровнями.",14,MUTED,false),-2,14);
+                  setupScene=new PetScene(this);
+                  setupScene.setFriend(edit?state.hair:0,edit?state.outfit:0,draftRoom,edit?homeSprite:null,0);
+                  add(root,setupScene,214,17);
+                  heading(root,"Имя");nameInput=input("Придумай имя",edit?state.name:"");
+                  nameInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(24)});add(root,nameInput,54,15);
+                  heading(root,"Характер");options(root,PERSONALITIES,draftPersonality,2,i->draftPersonality=i);
+                  heading(root,"Комната");options(root,ROOMS,draftRoom,3,i->{
+                      draftRoom=i;setupScene.setFriend(edit?state.hair:0,edit?state.outfit:0,draftRoom,edit?homeSprite:null,0);
+                  });
+                  Button create=button(edit?"Сохранить":"Познакомиться",true);add(root,create,56,8);
+                  create.setOnClickListener(v->saveSetup());
+                  if(edit){Button back=button("Назад",false);add(root,back,47,0);back.setOnClickListener(v->showHome());}
+                  root.setFocusableInTouchMode(true);root.requestFocus();
+              }
+              private void saveSetup(){
+                  String name=nameInput.getText().toString().trim();
+                  if(name.isEmpty()){nameInput.setError("Введи имя друга");return;}
+                  if(!state.created){
+                      state.food=state.energy=state.mood=state.clean=85;state.xp=0;
+                      state.last=System.currentTimeMillis();state.hair=state.outfit=0;
+                  }
+                  state.created=true;state.name=name;state.room=draftRoom;state.personality=draftPersonality;
+                  state.save();lastMessage="Привет! Рад, что ты здесь.";
+                  if(getCurrentFocus()!=null)((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE))
+                      .hideSoftInputFromWindow(getCurrentFocus().getWindowToken(),0);
+                  showHome();FriendWidget.refreshAll(this);
+              }
+          
+              private void showHome(){
+                  home=true;editing=false;state.advance();state.save();
+                  homeSprite=state.useSprite?SpriteAtlas.load(this):null;
+                  screen();
+                  LinearLayout header=horizontal();LinearLayout head=vertical();
+                  head.addView(text("ТВОЙ МИНИ-ДРУГ",11,MUTED,true));
+                  TextView name=text(state.name,30,TEXT,true);name.setMaxLines(2);head.addView(name);
+                  header.addView(head,new LinearLayout.LayoutParams(0,-2,1));
+                  Button settings=button("Настройки",false);settings.setTextSize(12);
+                  header.addView(settings,new LinearLayout.LayoutParams(dp(96),dp(44)));
+                  settings.setOnClickListener(v->showSettings());add(root,header,-2,12);
+          
+                  homeScene=new PetScene(this);add(root,homeScene,236,8);
+                  homeScene.setOnClickListener(v->{
+                      int old=state.level();state.touch();lastMessage=reply("");homeScene.animateAction(ChibiArt.TOUCH);changed(old);
+                  });
+                  emotionText=text("",12,ACCENT,true);emotionText.setGravity(Gravity.CENTER);add(root,emotionText,-2,3);
+                  statusText=text("",15,TEXT,true);statusText.setGravity(Gravity.CENTER);add(root,statusText,-2,13);
+                  LinearLayout friendship=box(CARD,13);
+                  levelText=text("",13,TEXT,true);add(friendship,levelText,-2,6);friendshipBar=progress(ACCENT);
+                  add(friendship,friendshipBar,9,10);
+                  Button rewards=button("Награды следующих уровней",false);rewards.setTextSize(13);
+                  rewards.setOnClickListener(v->showRewards());add(friendship,rewards,43,0);
+                  add(root,friendship,-2,15);
+                  heading(root,"Состояние");
+                  for(int r=0;r<2;r++){
+                      LinearLayout row=horizontal();row.setGravity(Gravity.TOP);
+                      for(int col=0;col<2;col++){
+                          int index=r*2+col;LinearLayout tile=box(CARD,11);LinearLayout label=horizontal();
+                          TextView stat=text(STAT_NAMES[index],12,MUTED,true);label.addView(stat,new LinearLayout.LayoutParams(0,-2,1));
+                          meterValues[index]=text("",13,STAT_COLORS[index],true);label.addView(meterValues[index]);add(tile,label,-2,7);
+                          meters[index]=progress(STAT_COLORS[index]);add(tile,meters[index],8,0);weighted(row,tile,-2,col==0?8:0);
+                      }
+                      add(root,row,-2,8);
+                  }
+                  heading(root,"Уход");
+                  String[] actions={"🍎 Покормить","☾ Отдохнуть","💧 Умыть","♡ Поиграть"};
+                  for(int i=0;i<4;i+=2){
+                      LinearLayout row=horizontal();
+                      for(int j=i;j<i+2;j++){
+                          final int index=j;Button b=button(actions[j],j==0);
+                          b.setOnClickListener(v->{
+                              int old=state.level();lastMessage=state.care(index);
+                              homeScene.animateAction(index+1);changed(old);
+                          });
+                          weighted(row,b,51,j==i?8:0);
+                      }
+                      add(root,row,-2,8);
+                  }
+                  heading(root,"Внешность");
+                  LinearLayout style=horizontal();Button wardrobe=button("Гардероб",false),hair=button("Парикмахерская",false);
+                  wardrobe.setOnClickListener(v->showShop(false));hair.setOnClickListener(v->showShop(true));
+                  weighted(style,wardrobe,51,8);weighted(style,hair,51,0);add(root,style,-2,10);
+                  LinearLayout more=horizontal();Button talk=button("Диалог",false),game=button("Мини-игра",false);
+                  talk.setOnClickListener(v->showChat());game.setOnClickListener(v->showGame());weighted(more,talk,51,8);weighted(more,game,51,0);add(root,more,-2,5);
+                  if(!state.lastNote.isEmpty())add(root,text("Сообщение: "+state.lastNote,13,MUTED,false),-2,4);
+                  updateHome();
+                  root.post(()->askNotificationPermission(false));
+              }
+              private ProgressBar progress(int c){
+                  ProgressBar b=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);b.setMax(100);
+                  b.setProgressTintList(ColorStateList.valueOf(c));b.setProgressBackgroundTintList(ColorStateList.valueOf(0xff33384c));return b;
+              }
+              private void updateHome(){
+                  if(!home||homeScene==null||statusText==null)return;
+                  float[] vals={state.food,state.energy,state.mood,state.clean};
+                  for(int i=0;i<4;i++){int n=Math.round(vals[i]);meterValues[i].setText(n+"%");meters[i].setProgress(n);}
+                  levelText.setText("Уровень "+state.level()+"  ·  "+state.xp%60+"/60 XP");
+                  friendshipBar.setProgress((state.xp%60)*100/60);
+                  emotionText.setText(state.emotion());
+                  statusText.setText(lastMessage.isEmpty()?state.need():lastMessage);
+                  homeScene.setFriend(state.hair,state.outfit,state.room,state.useSprite?homeSprite:null,state.expression());
+              }
+              private void changed(int old){
+                  state.save();updateHome();FriendWidget.refreshAll(this);
+                  if(state.level()>old)toast("Новый уровень "+state.level()+"! Проверь награды.");
+              }
+          
+              private LinearLayout dialogPanel(){
+                  LinearLayout panel=vertical();panel.setPadding(dp(16),dp(8),dp(16),dp(12));return panel;
+              }
+              private ScrollView scroll(LinearLayout panel){ScrollView s=new ScrollView(this);s.addView(panel);return s;}
+              private void showShop(boolean hairShop){
+                  LinearLayout panel=dialogPanel();
+                  add(panel,text("Уровень "+state.level()+" · вещи открываются бесплатно с XP.",13,MUTED,false),-2,11);
+                  if(state.useSprite)add(panel,text("Примерка вернёт тебя к настраиваемому чиби. Импортированный питомец хранится отдельно.",13,ACCENT,false),-2,12);
+                  final AlertDialog dialog=new AlertDialog.Builder(this).setTitle(hairShop?"Парикмахерская":"Гардероб")
+                      .setView(scroll(panel)).setPositiveButton("Закрыть",null).create();
+                  for(int i=0;i<StyleCatalog.NAMES.length;i++){
+                      final int index=i;
+                      int current=hairShop?state.hair:state.outfit;
+                      boolean unlocked=StyleCatalog.unlocked(i,state.level());
+                      LinearLayout card=box(CARD,9);
+                      LinearLayout row=horizontal();
+                      ImageView preview=new ImageView(this);
+                      preview.setImageBitmap(ChibiArt.widgetFrame(hairShop?i:state.hair,hairShop?state.outfit:i,0,ChibiArt.IDLE,0));
+                      preview.setScaleType(ImageView.ScaleType.FIT_CENTER);preview.setBackground(shape(SURFACE,10));
+                      LinearLayout.LayoutParams pl=new LinearLayout.LayoutParams(dp(76),dp(76));pl.rightMargin=dp(10);row.addView(preview,pl);
+                      LinearLayout details=vertical();
+                      details.addView(text(hairShop?StyleCatalog.HAIR[i]:StyleCatalog.CLOTHES[i],15,TEXT,true));
+                      details.addView(text(StyleCatalog.NAMES[i],12,MUTED,false));
+                      details.addView(text("Уровень "+StyleCatalog.LEVELS[i],12,StyleCatalog.COLORS[i],true));
+                      row.addView(details,new LinearLayout.LayoutParams(0,-2,1));
+                      add(card,row,-2,8);
+                      Button choose=button(!unlocked?"Откроется на уровне "+StyleCatalog.LEVELS[i]:
+                          (current==i&&!state.useSprite?"Выбрано":(hairShop?"Выбрать причёску":"Надеть")),unlocked&&current!=i);
+                      if(!unlocked){choose.setEnabled(false);choose.setTextColor(MUTED);}
+                      if(unlocked)choose.setOnClickListener(v->{
+                          if(hairShop)state.hair=index;else state.outfit=index;
+                          state.useSprite=false;homeSprite=null;lastMessage="Как тебе мой новый образ?";
+                          changed(state.level());if(homeScene!=null)homeScene.animateAction(ChibiArt.TOUCH);
+                          dialog.dismiss();
+                      });
+                      add(card,choose,45,0);add(panel,card,-2,9);
+                  }
+                  dialog.show();
+              }
+              private void showRewards(){
+                  LinearLayout panel=dialogPanel();
+                  add(panel,text("Уровень "+state.level()+" · "+state.xp%60+"/60 XP до следующего.",15,ACCENT,true),-2,12);
+                  for(int i=1;i<StyleCatalog.NAMES.length;i++){
+                      boolean unlocked=StyleCatalog.unlocked(i,state.level());
+                      LinearLayout card=box(CARD,10),row=horizontal();
+                      ImageView picture=new ImageView(this);
+                      picture.setImageBitmap(ChibiArt.widgetFrame(i,i,0,ChibiArt.IDLE,0));picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                      picture.setBackground(shape(SURFACE,10));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(82),dp(82));
+                      lp.rightMargin=dp(10);row.addView(picture,lp);
+                      LinearLayout info=vertical();info.addView(text("Уровень "+StyleCatalog.LEVELS[i]+" · "+(unlocked?"Открыто":"Закрыто"),12,unlocked?0xff8bdcbf:MUTED,true));
+                      info.addView(text(StyleCatalog.NAMES[i],16,TEXT,true));info.addView(text(StyleCatalog.HAIR[i]+" + "+StyleCatalog.CLOTHES[i],12,MUTED,false));
+                      row.addView(info,new LinearLayout.LayoutParams(0,-2,1));add(card,row,-2,0);add(panel,card,-2,8);
+                  }
+                  new AlertDialog.Builder(this).setTitle("Награды").setView(scroll(panel)).setPositiveButton("Закрыть",null).show();
+              }
+          
+              private String reply(String input){
+                  String s=input.trim().toLowerCase(new Locale("ru"));
+                  if(s.contains("привет")||s.contains("здаров"))return state.personality==2?"О, явился! Привет, кент.":"Привет! Рад тебя видеть.";
+                  if(s.contains("как дела")||s.contains("как ты"))return state.need();
+                  if(s.contains("груст")||s.contains("плохо")||s.contains("устал"))return "Я рядом. Давай немного отдохнём.";
+                  if(s.contains("люблю")||s.contains("друг"))return "Мне приятно быть твоим другом!";
+                  String[][] phrases={{"Как здорово, что мы вместе!","Расскажи ещё. Мне нравится слушать.","Хочу провести с тобой день."},
+                      {"О, это звучит весело!","Давай устроим маленькое приключение!","Ха-ха! Ты умеешь меня удивлять."},
+                      {"Ну ты даёшь!","Вот это разговор по душам, кент.","С тобой не скучно."},
+                      {"Я слушаю.","Никуда не спешим. Всё хорошо.","Мне нравится наша спокойная компания."}};
+                  String[] list=phrases[state.personality];return list[random.nextInt(list.length)];
+              }
+              private void showChat(){
+                  LinearLayout panel=dialogPanel();
+                  TextView response=text(state.lastNote.isEmpty()?reply(""):state.lastNote,16,TEXT,true);
+                  response.setPadding(dp(12),dp(12),dp(12),dp(12));response.setBackground(shape(CARD,14));add(panel,response,-2,11);
+                  EditText field=input("Написать другу…","");field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(200)});add(panel,field,52,10);
+                  Button send=button("Отправить",true);add(panel,send,47,0);
+                  send.setOnClickListener(v->{
+                      String msg=field.getText().toString().trim();if(msg.isEmpty())return;
+                      int old=state.level();lastMessage=reply(msg);response.setText(lastMessage);field.setText("");
+                      if(state.mood<98){state.mood=FriendState.clamp(state.mood+2);state.gain(1);}changed(old);
+                  });
+                  new AlertDialog.Builder(this).setTitle("Диалог с "+state.name).setView(panel).setPositiveButton("Закрыть",null).show();
+              }
+              private void showGame(){
+                  if(!state.canPlay()){lastMessage="Для игры нужно немного сил и еды.";changed(state.level());return;}
+                  LinearLayout panel=dialogPanel();TextView result=text("Найди звезду 8 раз",16,TEXT,true);add(panel,result,-2,10);
+                  Button[] cells=new Button[9];int[] spot={random.nextInt(9)},score={0},moves={0};boolean[] finished={false};
+                  for(int i=0;i<9;i+=3){
+                      LinearLayout row=horizontal();
+                      for(int j=i;j<i+3;j++){
+                          final int at=j;Button cell=button(j==spot[0]?"✦":"·",j==spot[0]);cell.setTextSize(23);cells[j]=cell;
+                          weighted(row,cell,58,j==i+2?0:7);cell.setOnClickListener(v->{
+                              if(finished[0])return;moves[0]++;if(at==spot[0])score[0]++;
+                              if(moves[0]>=8){
+                                  finished[0]=true;int old=state.level();state.finishGame(score[0]);lastMessage="Сыграли! Звёзд: "+score[0]+"/8.";changed(old);
+                                  if(homeScene!=null)homeScene.animateAction(ChibiArt.PLAY);
+                                  result.setText("Готово! "+score[0]+"/8  ·  +"+score[0]*2+" XP");
+                                  for(Button b:cells){b.setEnabled(false);b.setText("·");paintChoice(b,false);}
+                              }else{
+                                  result.setText("Ход "+(moves[0]+1)+"/8  ·  Звёзды: "+score[0]);
+                                  spot[0]=(spot[0]+1+random.nextInt(8))%9;
+                                  for(int k=0;k<9;k++){cells[k].setText(k==spot[0]?"✦":"·");paintChoice(cells[k],k==spot[0]);}
+                              }
+                          });
+                      }
+                      add(panel,row,-2,7);
+                  }
+                  new AlertDialog.Builder(this).setTitle("Поймай звёздочку").setView(panel).setPositiveButton("Закрыть",null).show();
+              }
+          
+              private void showSettings(){
+                  String[] labels={"Имя, характер и комната","Добавить виджет 2×2",
+                      "Сообщения друга: "+(state.notifications?"включены":"выключены"),
+                      "Уведомления Android","Импорт питомца из файла","Вернуться к чиби","Начать заново"};
+                  new AlertDialog.Builder(this).setTitle("Настройки").setItems(labels,(d,which)->{
+                      switch(which){
+                          case 0:showSetup(true);break;
+                          case 1:pinWidget();break;
+                          case 2:
+                              state.notifications=!state.notifications;state.save();
+                              if(state.notifications){askNotificationPermission(true);toast("Сообщения включены");}
+                              else{ReminderReceiver.cancel(this);toast("Сообщения выключены");}
+                              break;
+                          case 3:openNotificationSettings();break;
+                          case 4:openSpritePicker();break;
+                          case 5:state.useSprite=false;homeSprite=null;changed(state.level());break;
+                          case 6:new AlertDialog.Builder(this).setTitle("Начать заново?")
+                              .setMessage("Персонаж, выбранный спрайт и прогресс будут удалены.")
+                              .setNegativeButton("Отмена",null).setPositiveButton("Удалить",(dd,w)->{
+                                  state.reset();SpriteAtlas.file(this).delete();ReminderReceiver.cancel(this);
+                                  lastMessage="";homeSprite=null;FriendWidget.refreshAll(this);showSetup(false);
+                              }).show();break;
+                      }
+                  }).setNegativeButton("Закрыть",null).show();
+              }
+              private void pinWidget(){
+                  try{
+                      AppWidgetManager manager=AppWidgetManager.getInstance(this);
+                      if(manager.isRequestPinAppWidgetSupported()&&manager.requestPinAppWidget(new ComponentName(this,FriendWidget.class),null,null))return;
+                  }catch(Exception ignored){}
+                  toast("Удерживай рабочий стол → Виджеты → Mini Friend 2×2.");
+              }
+              private void askNotificationPermission(boolean manual){
+                  if(!state.created||!state.notifications||Build.VERSION.SDK_INT<33)return;
+                  if(checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED)return;
+                  boolean asked=state.prefs.getBoolean("notificationPrompted",false);
+                  if(asked&&!manual)return;
+                  if(asked&&!shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)){
+                      if(manual)openNotificationSettings();return;
+                  }
+                  state.prefs.edit().putBoolean("notificationPrompted",true).apply();
+                  requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},ASK_NOTIFICATIONS);
+              }
+              private void openNotificationSettings(){
+                  try{startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));}
+                  catch(Exception e){toast("Открой настройки уведомлений приложения в Android.");}
+              }
+              private void openSpritePicker(){
+                  Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);intent.setType("image/*");intent.addCategory(Intent.CATEGORY_OPENABLE);
+                  try{startActivityForResult(intent,PICK_SPRITE);}catch(Exception e){toast("Не удалось открыть файлы.");}
+              }
+              @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+                  super.onActivityResult(requestCode,resultCode,data);
+                  if(requestCode!=PICK_SPRITE||resultCode!=RESULT_OK||data==null||data.getData()==null||!state.created)return;
+                  try{
+                      homeSprite=SpriteAtlas.importAtlas(this,data.getData());state.useSprite=true;
+                      lastMessage="Привет! Я теперь в новом облике.";changed(state.level());
+                      if(homeScene!=null)homeScene.animateAction(ChibiArt.TOUCH);
+                  }catch(Exception e){toast("Не удалось импортировать. Нужен прозрачный спрайт-лист питомца 1536×1872 или 1536×2288.");}
+              }
+              private void toast(String message){Toast.makeText(this,message,Toast.LENGTH_SHORT).show();}
+              @Override public void onBackPressed(){if(!home&&editing)showHome();else super.onBackPressed();}
+          }
+          MF_V2_SOURCE_10_EOF
+          cat > "app/src/main/res/xml/friend_widget_info.xml" <<'MF_V2_SOURCE_11_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="110dp" android:minHeight="110dp"
+              android:targetCellWidth="2" android:targetCellHeight="2"
+              android:initialLayout="@layout/friend_widget"
+              android:previewImage="@drawable/ic_friend"
+              android:resizeMode="none" android:updatePeriodMillis="1800000"
+              android:widgetCategory="home_screen"/>
+          MF_V2_SOURCE_11_EOF
+          cat > "app/src/main/res/layout/friend_widget.xml" <<'MF_V2_SOURCE_12_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/widget_root" android:layout_width="match_parent"
+              android:layout_height="match_parent" android:orientation="vertical"
+              android:background="@drawable/widget_bg" android:padding="5dp" android:gravity="center">
+              <ViewFlipper android:id="@+id/widget_flipper" android:layout_width="match_parent"
+                  android:layout_height="0dp" android:layout_weight="1" android:autoStart="true" android:flipInterval="800">
+                  <ImageView android:id="@+id/widget_frame_0" android:layout_width="match_parent" android:layout_height="match_parent"
+                      android:scaleType="fitCenter" android:contentDescription="Мини-друг"/>
+                  <ImageView android:id="@+id/widget_frame_1" android:layout_width="match_parent" android:layout_height="match_parent"
+                      android:scaleType="fitCenter" android:contentDescription="Мини-друг"/>
+                  <ImageView android:id="@+id/widget_frame_2" android:layout_width="match_parent" android:layout_height="match_parent"
+                      android:scaleType="fitCenter" android:contentDescription="Мини-друг"/>
+              </ViewFlipper>
+              <TextView android:id="@+id/widget_name" android:layout_width="match_parent" android:layout_height="wrap_content"
+                  android:textColor="#F4F0FF" android:textStyle="bold" android:textSize="12sp"
+                  android:maxLines="1" android:ellipsize="end" android:gravity="center" android:text="Mini Friend"/>
+              <TextView android:id="@+id/widget_status" android:layout_width="match_parent" android:layout_height="wrap_content"
+                  android:textColor="#D0B9FF" android:textSize="10sp" android:maxLines="1" android:gravity="center" android:text="Нажми"/>
+          </LinearLayout>
+          MF_V2_SOURCE_12_EOF
+          cat > "app/src/main/res/drawable/widget_bg.xml" <<'MF_V2_SOURCE_13_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#E5222038"/><corners android:radius="20dp"/>
+              <stroke android:width="1dp" android:color="#665C88"/>
+          </shape>
+          MF_V2_SOURCE_13_EOF
+          cat > "app/src/main/res/drawable/ic_notification.xml" <<'MF_V2_SOURCE_14_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFFFF" android:pathData="M12,21 C9,18 2,13 2,8 C2,2 9,1 12,6 C15,1 22,2 22,8 C22,13 15,18 12,21 Z"/>
+          </vector>
+          MF_V2_SOURCE_14_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/StyleCatalog.java" <<'MF_V2_SOURCE_15_EOF'
+          package com.iwt.minifriend;
+          
+          final class StyleCatalog {
+              static final String[] NAMES={"Базовый","Куроко Тецуя","Акаши Сейджуро","Аомине Дайки","Кагами Тайга","Канеки Кен"};
+              static final String[] HAIR={"Мягкая каштановая","Небесный голубой","Алый пробор","Ночной синий","Красно-чёрный","Серебряный"};
+              static final String[] CLOTHES={"Уютная толстовка","Голубой спорт","Алый капитан","Тёмный баскетбол","Красный форвард","Чёрный плащ"};
+              static final int[] LEVELS={1,2,3,4,5,6};
+              static final int[] COLORS={0xffa78bfa,0xff75c9ed,0xffef637a,0xff536cbd,0xffe05565,0xffd5e0e9};
+              static int limit(int i){return Math.max(0,Math.min(NAMES.length-1,i));}
+              static boolean unlocked(int i,int level){return level>=LEVELS[limit(i)];}
+          }
+          MF_V2_SOURCE_15_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/ChibiArt.java" <<'MF_V2_SOURCE_16_EOF'
+          package com.iwt.minifriend;
+          
+          import android.graphics.*;
+          
+          final class ChibiArt {
+              static final int IDLE=0, FEED=1, SLEEP=2, WASH=3, PLAY=4, TOUCH=5;
+              static final int[] HAIR_COLORS={0xff77504b,0xff79c9ed,0xffc63f5d,0xff273b69,0xffb52b3a,0xffd7e3ed};
+              static final int[] HAIR_LIGHT={0xffa97968,0xffb0e8ff,0xfff17f93,0xff617cc5,0xffeb6978,0xfff5faff};
+              static final int[] CLOTH={0xff9776d8,0xffdcecf6,0xff31344f,0xff242e50,0xffc94356,0xff252633};
+              static final int[] TRIM={0xffd9c6ff,0xff4b99cb,0xffef637a,0xff627ed9,0xfff2d5d9,0xffb2bac6};
+              private static final int LINE=0xff332d45, SKIN=0xffffd6bd, SKIN_SHADE=0xffedb5aa, PINK=0xfff2a4b7;
+              private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+              private void color(int c){p.setColor(c);p.setStyle(Paint.Style.FILL);p.setShader(null);}
+              private void oval(Canvas c,float l,float t,float r,float b,int col){
+                  color(col);c.drawOval(l,t,r,b,p);
+              }
+              private void rr(Canvas c,float l,float t,float r,float b,float rad,int col){
+                  color(col);c.drawRoundRect(l,t,r,b,rad,rad,p);
+              }
+              private void line(Canvas c,float x,float y,float a,float b,float w,int col){
+                  color(col);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(w);c.drawLine(x,y,a,b,p);
+              }
+              private void path(Canvas c,Path x,int col,boolean outline){
+                  color(col);c.drawPath(x,p);
+                  if(outline){p.setColor(LINE);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.6f);p.setStrokeJoin(Paint.Join.ROUND);c.drawPath(x,p);p.setStyle(Paint.Style.FILL);}
+              }
+              private void arc(Canvas c,float l,float t,float r,float b,float start,float sweep,int col,float width){
+                  color(col);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);p.setStrokeCap(Paint.Cap.ROUND);
+                  c.drawArc(l,t,r,b,start,sweep,false,p);p.setStyle(Paint.Style.FILL);
+              }
+              static void draw(Canvas c,float left,float top,float size,int hair,int outfit,int expression,
+                               int action,float phase,float progress){
+                  ChibiArt a=new ChibiArt();
+                  a.render(c,left,top,size,StyleCatalog.limit(hair),StyleCatalog.limit(outfit),expression,action,phase,progress);
+              }
+          
+              private void render(Canvas c,float left,float top,float size,int hair,int outfit,int face,int action,float phase,float progress){
+                  c.save();c.translate(left,top);c.scale(size/200f,size/200f);
+                  float bob=(float)Math.sin(phase*Math.PI*2)*2.1f;
+                  if(action==PLAY)bob-=(float)Math.sin(Math.max(0,Math.min(1,progress))*Math.PI)*16;
+                  if(action==SLEEP){bob+=6;face=1;}
+                  if(action==TOUCH||action==FEED||action==PLAY)face=0;
+                  oval(c,56,185,144,195,0x35312b43);
+                  c.translate(0,bob);
+                  int shirt=CLOTH[outfit],trim=TRIM[outfit],pants=outfit==1?0xff526a88:0xff34364c;
+                  // Legs and shoes.
+                  rr(c,77,151,98,184,8,LINE);rr(c,80,151,96,180,7,pants);
+                  rr(c,102,151,123,184,8,LINE);rr(c,104,151,120,180,7,pants);
+                  rr(c,70,176,99,189,6,LINE);rr(c,72,177,97,186,5,0xfff0eff7);
+                  rr(c,101,176,130,189,6,LINE);rr(c,103,177,128,186,5,0xfff0eff7);
+                  line(c,78,180,89,180,2,trim);line(c,111,180,122,180,2,trim);
+                  // Torso.
+                  Path body=new Path();
+                  body.moveTo(77,106);body.quadTo(100,99,123,106);
+                  body.quadTo(133,128,130,158);body.quadTo(100,165,70,158);
+                  body.quadTo(67,129,77,106);body.close();path(c,body,shirt,true);
+                  rr(c,75,151,125,158,3,trim);
+                  if(outfit==0){rr(c,87,135,113,149,7,0xff8064b9);line(c,90,111,93,131,2,trim);line(c,110,111,107,131,2,trim);}
+                  else if(outfit==5){line(c,100,111,100,157,2,trim);rr(c,77,119,84,151,3,0xff35394b);rr(c,116,119,123,151,3,0xff35394b);}
+                  else{line(c,81,120,81,150,3,trim);line(c,119,120,119,150,3,trim);
+                      rr(c,91,126,109,141,3,trim);rr(c,94,129,106,138,2,shirt);}
+                  // Arms, animated independently.
+                  float leftAngle=action==WASH?-24:action==PLAY?-28:0;
+                  float rightAngle=action==TOUCH?-120+(float)Math.sin(phase*6.28)*18:
+                      action==FEED?-116:action==WASH?38:action==PLAY?30:0;
+                  arm(c,75,113,leftAngle,true,shirt,trim);
+                  arm(c,125,113,rightAngle,false,shirt,trim);
+                  rr(c,89,94,111,111,7,LINE);rr(c,91,94,109,109,6,SKIN_SHADE);
+          
+                  // Head silhouette and ears.
+                  oval(c,36,12,164,119,LINE);
+                  oval(c,32,63,53,88,LINE);oval(c,35,65,52,84,SKIN_SHADE);
+                  oval(c,147,63,168,88,LINE);oval(c,148,65,165,84,SKIN_SHADE);
+                  oval(c,40,17,160,116,SKIN);
+                  oval(c,47,83,73,100,PINK);oval(c,127,83,153,100,PINK);
+          
+                  // Eyes and expressions.
+                  int eye=hair==2?0xffb84258:hair==5?0xff677483:0xff3d6c93;
+                  boolean blink=(action==IDLE&&phase>.93f);
+                  if(face==1||blink){
+                      line(c,61,73,82,73,3,LINE);line(c,118,73,139,73,3,LINE);
+                  }else if(face==0){
+                      arc(c,59,64,84,82,200,145,LINE,3.8f);arc(c,116,64,141,82,200,145,LINE,3.8f);
+                  }else{
+                      oval(c,59,62,85,86,0xfffffbf7);oval(c,115,62,141,86,0xfffffbf7);
+                      oval(c,66,63,82,84,LINE);oval(c,118,63,134,84,LINE);
+                      oval(c,68,66,80,82,eye);oval(c,120,66,132,82,eye);
+                      oval(c,68,65,74,71,Color.WHITE);oval(c,120,65,126,71,Color.WHITE);
+                      line(c,59,64,84,64,2.2f,LINE);line(c,116,64,141,64,2.2f,LINE);
+                      if(face==2){line(c,59,57,79,51,2.4f,LINE);line(c,121,51,141,57,2.4f,LINE);}
+                      else if(face==4){line(c,59,52,82,61,3,LINE);line(c,118,61,141,52,3,LINE);}
+                  }
+                  line(c,99,80,97,84,1.8f,SKIN_SHADE);
+                  if(face==2||face==4)arc(c,91,92,109,104,200,140,LINE,2.6f);
+                  else if(face==1)oval(c,95,93,105,101,LINE);
+                  else if(face==0){oval(c,90,91,110,104,LINE);oval(c,94,97,106,103,0xfff38b9f);}
+                  else line(c,94,96,106,96,2.5f,LINE);
+          
+                  // Hair: distinct silhouettes and highlights.
+                  int hc=HAIR_COLORS[hair],hl=HAIR_LIGHT[hair];
+                  Path h=new Path();
+                  switch(hair){
+                      case 1:
+                          h.moveTo(39,70);h.lineTo(27,39);h.lineTo(43,38);h.lineTo(38,23);h.lineTo(58,26);
+                          h.lineTo(69,8);h.lineTo(82,20);h.lineTo(102,5);h.lineTo(116,20);h.lineTo(135,9);
+                          h.lineTo(142,25);h.lineTo(163,22);h.lineTo(159,39);h.lineTo(173,43);
+                          h.lineTo(160,70);h.lineTo(148,51);h.lineTo(136,42);h.lineTo(126,65);h.lineTo(112,44);
+                          h.lineTo(94,59);h.lineTo(84,39);h.lineTo(68,64);h.lineTo(55,47);h.close();break;
+                      case 2:
+                          h.moveTo(37,71);h.quadTo(20,25,58,14);h.quadTo(105,-1,142,14);h.quadTo(171,23,163,72);
+                          h.lineTo(148,56);h.lineTo(136,36);h.lineTo(112,64);h.lineTo(115,40);
+                          h.lineTo(85,62);h.lineTo(90,35);h.lineTo(61,56);h.lineTo(50,72);h.close();break;
+                      case 3:
+                          h.moveTo(40,70);h.lineTo(29,34);h.lineTo(44,23);h.lineTo(54,25);h.lineTo(62,12);h.lineTo(78,15);
+                          h.lineTo(91,6);h.lineTo(107,16);h.lineTo(127,10);h.lineTo(141,24);h.lineTo(158,24);
+                          h.lineTo(172,42);h.lineTo(162,73);h.lineTo(150,54);h.lineTo(140,46);
+                          h.lineTo(123,57);h.lineTo(108,43);h.lineTo(88,59);h.lineTo(76,45);h.lineTo(60,55);h.close();break;
+                      case 4:
+                          h.moveTo(38,70);h.lineTo(25,34);h.lineTo(46,37);h.lineTo(39,17);h.lineTo(62,25);h.lineTo(68,5);
+                          h.lineTo(87,22);h.lineTo(103,4);h.lineTo(119,20);h.lineTo(136,7);h.lineTo(147,24);h.lineTo(168,20);
+                          h.lineTo(161,41);h.lineTo(174,49);h.lineTo(159,72);h.lineTo(145,53);h.lineTo(130,61);
+                          h.lineTo(118,42);h.lineTo(100,54);h.lineTo(93,39);h.lineTo(73,62);h.lineTo(56,44);h.close();break;
+                      case 5:
+                          h.moveTo(37,74);h.quadTo(20,40,43,20);h.quadTo(76,1,112,10);h.quadTo(162,5,171,45);h.lineTo(159,82);
+                          h.lineTo(144,54);h.lineTo(132,75);h.lineTo(117,40);h.lineTo(102,73);h.lineTo(91,39);
+                          h.lineTo(69,66);h.lineTo(59,43);h.lineTo(48,77);h.close();break;
+                      default:
+                          h.moveTo(39,70);h.quadTo(24,36,43,21);h.quadTo(68,1,104,10);h.quadTo(145,3,160,29);
+                          h.quadTo(173,47,161,71);h.lineTo(149,49);h.quadTo(124,29,116,59);h.lineTo(102,41);
+                          h.quadTo(83,38,70,60);h.lineTo(60,42);h.lineTo(48,69);h.close();
+                  }
+                  path(c,h,hc,true);
+                  line(c,64,24,80,18,3,hl); line(c,91,20,110,18,3,hl);line(c,126,20,144,29,3,hl);
+                  if(hair==4){Path dark=new Path();dark.moveTo(119,20);dark.lineTo(136,7);dark.lineTo(147,24);dark.lineTo(157,35);dark.lineTo(130,29);dark.close();path(c,dark,0xff392a37,false);}
+                  // Action effects only for the in-app original chibi.
+                  if(action==FEED){
+                      oval(c,136,97,157,119,0xffef626f);oval(c,148,97,166,119,0xffef626f);
+                      line(c,151,100,151,92,3,0xff3e704f);oval(c,151,90,160,95,0xff70ba84);
+                  }else if(action==WASH){
+                      for(int i=0;i<5;i++){float x=43+i*29;float y=122-(float)Math.sin((progress+i*.17)*6.28)*12;
+                          oval(c,x,y,x+12,y+12,0x90d9f3ff);oval(c,x+3,y+3,x+6,y+6,0xfff1ffff);}
+                  }else if(action==SLEEP){
+                      line(c,157,23,168,23,2,0xffd3c7ff);line(c,168,23,157,36,2,0xffd3c7ff);line(c,157,36,168,36,2,0xffd3c7ff);
+                  }else if(action==TOUCH||action==PLAY){
+                      Path heart=new Path();heart.moveTo(176,65);heart.cubicTo(158,54,164,43,176,50);
+                      heart.cubicTo(187,39,202,52,176,65);path(c,heart,0xfff19ab7,false);
+                  }
+                  c.restore();
+              }
+          
+              private void arm(Canvas c,float x,float y,float angle,boolean left,int shirt,int trim){
+                  c.save();c.rotate(angle,x,y);
+                  float l=left?x-15:x-4,r=left?x+4:x+15;
+                  rr(c,l,y,l+(r-l),y+39,8,LINE);rr(c,l+2,y+2,r-2,y+30,7,shirt);
+                  rr(c,l+2,y+23,r-2,y+31,3,trim);oval(c,l+2,y+27,r-2,y+38,SKIN);
+                  c.restore();
+              }
+          
+              static Bitmap widgetFrame(int hair,int outfit,int expression,int action,int frame){
+                  Bitmap b=Bitmap.createBitmap(160,160,Bitmap.Config.ARGB_8888);
+                  Canvas c=new Canvas(b);draw(c,0,1,160,hair,outfit,expression,action,frame/3f,frame/3f);return b;
+              }
+          }
+          MF_V2_SOURCE_16_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/SpriteAtlas.java" <<'MF_V2_SOURCE_17_EOF'
+          package com.iwt.minifriend;
+          
+          import android.content.Context;
+          import android.graphics.*;
+          import android.net.Uri;
+          import java.io.*;
+          import java.nio.file.Files;
+          import java.nio.file.StandardCopyOption;
+          
+          final class SpriteAtlas {
+              private static final String FILE="pet_atlas.png";
+              static File file(Context c){return new File(c.getFilesDir(),FILE);}
+              static Bitmap load(Context c){
+                  if(!file(c).exists())return null;
+                  return BitmapFactory.decodeFile(file(c).getAbsolutePath());
+              }
+              static Bitmap importAtlas(Context c,Uri uri) throws Exception{
+                  BitmapFactory.Options o=new BitmapFactory.Options();
+                  o.inJustDecodeBounds=true;
+                  try(InputStream s=c.getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(s,null,o);}
+                  if(o.outWidth!=1536||(o.outHeight!=1872&&o.outHeight!=2288))throw new IOException("Нужен файл питомца 1536×1872 или 1536×2288.");
+                  o.inJustDecodeBounds=false;o.inPreferredConfig=Bitmap.Config.ARGB_8888;
+                  Bitmap img;
+                  try(InputStream s=c.getContentResolver().openInputStream(uri)){img=BitmapFactory.decodeStream(s,null,o);}
+                  if(img==null||!img.hasAlpha()||Color.alpha(img.getPixel(0,0))>16)throw new IOException("Нужен спрайт-лист с прозрачным фоном.");
+                  File tmp=new File(c.getFilesDir(),"pet_atlas.tmp");
+                  try(FileOutputStream s=new FileOutputStream(tmp)){if(!img.compress(Bitmap.CompressFormat.PNG,100,s))throw new IOException("Не удалось сохранить файл.");}
+                  Files.move(tmp.toPath(),file(c).toPath(),StandardCopyOption.REPLACE_EXISTING);
+                  return img;
+              }
+              static void draw(Canvas c,Bitmap sheet,float left,float top,float size,int expression,int action,int frame){
+                  if(sheet==null)return;
+                  int row=0,count=6;
+                  if(action==ChibiArt.TOUCH){row=3;count=4;}
+                  else if(action==ChibiArt.PLAY){row=4;count=5;}
+                  else if(action==ChibiArt.FEED){row=6;count=6;}
+                  else if(action==ChibiArt.WASH){row=7;count=6;}
+                  else if(expression==2||expression==4){row=5;count=8;}
+                  int col=Math.floorMod(frame,count);
+                  Rect src=new Rect(col*192,row*208,col*192+192,row*208+208);
+                  float w=size*192f/208;
+                  RectF dst=new RectF(left+(size-w)/2,top,left+(size+w)/2,top+size);
+                  c.drawBitmap(sheet,src,dst,new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG));
+              }
+              static Bitmap widgetFrame(Bitmap sheet,int expression,int action,int frame){
+                  Bitmap img=Bitmap.createBitmap(160,160,Bitmap.Config.ARGB_8888);
+                  draw(new Canvas(img),sheet,0,0,160,expression,action,frame);
+                  return img;
+              }
+          }
+          MF_V2_SOURCE_17_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/ReminderReceiver.java" <<'MF_V2_SOURCE_18_EOF'
+          package com.iwt.minifriend;
+          
+          import android.Manifest;
+          import android.app.*;
+          import android.content.*;
+          import android.content.pm.PackageManager;
+          import android.os.Build;
+          import android.os.SystemClock;
+          
+          public class ReminderReceiver extends BroadcastReceiver {
+              static final String CHANNEL="friend_messages", ACTION="com.iwt.minifriend.REMIND";
+              private static final int REMINDER_ID=201, NOTIFICATION_ID=202;
+              private static final long INTERVAL=4L*60*60*1000;
+          
+              static void configureChannel(Context c){
+                  NotificationManager nm=c.getSystemService(NotificationManager.class);
+                  if(nm!=null){
+                      NotificationChannel ch=new NotificationChannel(CHANNEL,"Сообщения друга",NotificationManager.IMPORTANCE_DEFAULT);
+                      ch.setDescription("Редкие сообщения от мини-друга");
+                      nm.createNotificationChannel(ch);
+                  }
+              }
+          
+              private static PendingIntent alarm(Context c){
+                  return PendingIntent.getBroadcast(c,REMINDER_ID,new Intent(c,ReminderReceiver.class).setAction(ACTION),
+                      PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+              }
+              static void cancel(Context c){
+                  AlarmManager am=c.getSystemService(AlarmManager.class);
+                  if(am!=null)am.cancel(alarm(c));
+              }
+              static void schedule(Context c){
+                  FriendState s=new FriendState(c);
+                  if(!s.created||!s.notifications){cancel(c);return;}
+                  AlarmManager am=c.getSystemService(AlarmManager.class);
+                  if(am!=null){
+                      // Inexact alarm, without requesting exact-alarm privileges.
+                      am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                          SystemClock.elapsedRealtime()+INTERVAL,alarm(c));
+                  }
+              }
+          
+              @Override public void onReceive(Context context,Intent intent){
+                  if(Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())){schedule(context);return;}
+                  if(!ACTION.equals(intent.getAction()))return;
+                  FriendState s=new FriendState(context);
+                  if(!s.created||!s.notifications)return;
+                  configureChannel(context);
+                  NotificationManager nm=context.getSystemService(NotificationManager.class);
+                  boolean granted=Build.VERSION.SDK_INT<33||context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED;
+                  if(granted&&nm!=null&&nm.areNotificationsEnabled()){
+                      String msg=s.reminderText();s.lastNote=msg;s.lastNoteTime=System.currentTimeMillis();s.save();
+                      Intent open=new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                      PendingIntent pi=PendingIntent.getActivity(context,NOTIFICATION_ID,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+                      Notification n=new Notification.Builder(context,CHANNEL)
+                          .setSmallIcon(R.drawable.ic_notification).setContentTitle(s.name)
+                          .setContentText(msg).setStyle(new Notification.BigTextStyle().bigText(msg))
+                          .setContentIntent(pi).setAutoCancel(true).build();
+                      try{nm.notify(NOTIFICATION_ID,n);}catch(SecurityException ignored){}
+                      FriendWidget.refreshAll(context);
+                  }
+                  schedule(context);
+              }
+          }
+          MF_V2_SOURCE_18_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/FriendWidget.java" <<'MF_V2_SOURCE_19_EOF'
+          package com.iwt.minifriend;
+          
+          import android.app.PendingIntent;
+          import android.appwidget.*;
+          import android.content.*;
+          import android.graphics.Bitmap;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.widget.RemoteViews;
+          
+          public class FriendWidget extends AppWidgetProvider {
+              static final String TAP="com.iwt.minifriend.WIDGET_TAP";
+              static void refreshAll(Context c){
+                  refresh(c,AppWidgetManager.getInstance(c),false);
+              }
+              private static void refresh(Context c,AppWidgetManager m,boolean wave){
+                  int[] ids=m.getAppWidgetIds(new ComponentName(c,FriendWidget.class));
+                  if(ids.length==0)return;
+                  FriendState s=new FriendState(c);
+                  if(s.created)s.save();
+                  int action=wave?ChibiArt.TOUCH:ChibiArt.IDLE;
+                  int[] frameIds={R.id.widget_frame_0,R.id.widget_frame_1,R.id.widget_frame_2};
+                  Bitmap atlas=s.useSprite?SpriteAtlas.load(c):null;
+                  Bitmap[] pictures=new Bitmap[3];
+                  for(int i=0;i<3;i++)pictures[i]=atlas==null?
+                      ChibiArt.widgetFrame(s.hair,s.outfit,s.expression(),action,i):
+                      SpriteAtlas.widgetFrame(atlas,s.expression(),action,i*2);
+                  // Each bitmap is small enough for a RemoteViews transaction.
+                  for(int id:ids){
+                      RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.friend_widget);
+                      for(int i=0;i<3;i++)v.setImageViewBitmap(frameIds[i],pictures[i]);
+                      v.setTextViewText(R.id.widget_name,s.created?s.name:"Mini Friend");
+                      v.setTextViewText(R.id.widget_status,s.created?(wave?"Привет!":s.emotion()):"Создать друга");
+                      Intent open=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                      PendingIntent launch=PendingIntent.getActivity(c,id,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+                      PendingIntent tap=PendingIntent.getBroadcast(c,id,new Intent(c,FriendWidget.class).setAction(TAP)
+                          .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+                      for(int frame:frameIds)v.setOnClickPendingIntent(frame,s.created?tap:launch);
+                      v.setOnClickPendingIntent(R.id.widget_name,launch);v.setOnClickPendingIntent(R.id.widget_status,launch);
+                      m.updateAppWidget(id,v);
+                  }
+              }
+              @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){refresh(c,m,false);}
+              @Override public void onReceive(Context c,Intent intent){
+                  if(TAP.equals(intent.getAction())){
+                      FriendState s=new FriendState(c);
+                      if(s.created){
+                          s.touch();s.save();refresh(c,AppWidgetManager.getInstance(c),true);
+                          PendingResult pending=goAsync();Context app=c.getApplicationContext();
+                          new Handler(Looper.getMainLooper()).postDelayed(()->{
+                              try{refresh(app,AppWidgetManager.getInstance(app),false);}finally{pending.finish();}
+                          },2600);
+                      }
+                  }else super.onReceive(c,intent);
+              }
+          }
+          MF_V2_SOURCE_19_EOF
+      - name: Verify Android SDK
+        run: |
+          test -d "$ANDROID_HOME/platforms/android-35"
+          test -d "$ANDROID_HOME/build-tools/35.0.0"
+      - name: Build APK
+        run: |
+          gradle --no-daemon :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk Mini-Friend-v2.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mini-Friend-APK-v2
+          path: Mini-Friend-v2.apk
           if-no-files-found: error
           retention-days: 30
