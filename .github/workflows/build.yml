@@ -1,0 +1,950 @@
+name: Build Mini Friend APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Generate project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/java/com/iwt/minifriend app/src/main/res/values app/src/main/res/drawable
+          cat > "settings.gradle" <<'MF_SOURCE_1_EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "MiniFriend"
+          include ':app'
+          MF_SOURCE_1_EOF
+          cat > "build.gradle" <<'MF_SOURCE_2_EOF'
+          plugins {
+              id 'com.android.application' version '8.7.3' apply false
+          }
+          MF_SOURCE_2_EOF
+          cat > "gradle.properties" <<'MF_SOURCE_3_EOF'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=false
+          MF_SOURCE_3_EOF
+          cat > "app/build.gradle" <<'MF_SOURCE_4_EOF'
+          plugins {
+              id 'com.android.application'
+          }
+          android {
+              namespace 'com.iwt.minifriend'
+              compileSdk 35
+              defaultConfig {
+                  applicationId 'com.iwt.minifriend'
+                  minSdk 26
+                  targetSdk 34
+                  versionCode 1
+                  versionName '1.0'
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          MF_SOURCE_4_EOF
+          cat > "app/src/main/AndroidManifest.xml" <<'MF_SOURCE_5_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:allowBackup="false"
+                  android:label="Mini Friend"
+                  android:icon="@drawable/ic_friend"
+                  android:theme="@style/AppTheme"
+                  android:supportsRtl="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          MF_SOURCE_5_EOF
+          cat > "app/src/main/res/values/styles.xml" <<'MF_SOURCE_6_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+                  <item name="android:fontFamily">sans</item>
+                  <item name="android:windowBackground">#10121D</item>
+                  <item name="android:colorAccent">#B59CFF</item>
+                  <item name="android:statusBarColor">#10121D</item>
+                  <item name="android:navigationBarColor">#10121D</item>
+                  <item name="android:windowLightStatusBar">false</item>
+                  <item name="android:windowLightNavigationBar">false</item>
+                  <item name="android:windowActionModeOverlay">true</item>
+              </style>
+          </resources>
+          MF_SOURCE_6_EOF
+          cat > "app/src/main/res/drawable/ic_friend.xml" <<'MF_SOURCE_7_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#272349" android:pathData="M0,0h108v108h-108z"/>
+              <path android:fillColor="#A98BFA" android:pathData="M16,57 C16,34 34,24 54,24 C74,24 92,34 92,57 C92,78 77,88 54,88 C31,88 16,78 16,57 Z"/>
+              <path android:fillColor="#EBDFFF" android:pathData="M35,29 Q32,13 44,16 Q49,19 50,27 M60,27 Q63,13 73,16 Q79,20 74,30"/>
+              <path android:fillColor="#30234B" android:pathData="M34,49a5,7 0,1 0,10 0a5,7 0,1 0,-10 0 M64,49a5,7 0,1 0,10 0a5,7 0,1 0,-10 0 M45,66 Q54,74 63,66 Q54,79 45,66"/>
+              <path android:fillColor="#FFB2C7" android:pathData="M25,61a7,4 0,1 0,14 0a7,4 0,1 0,-14 0 M69,61a7,4 0,1 0,14 0a7,4 0,1 0,-14 0"/>
+          </vector>
+          MF_SOURCE_7_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/FriendState.java" <<'MF_SOURCE_8_EOF'
+          package com.iwt.minifriend;
+          
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          
+          final class FriendState {
+              static final int CUSTOM = 4;
+              final SharedPreferences prefs;
+              boolean created;
+              String name = "";
+              int avatar, personality, room, xp;
+              float food = 85, energy = 85, mood = 85, clean = 85;
+              long last;
+          
+              FriendState(Context context) {
+                  prefs = context.getSharedPreferences("mini_friend", Context.MODE_PRIVATE);
+                  created = prefs.getBoolean("created", false);
+                  name = prefs.getString("name", "");
+                  avatar = Math.max(0, Math.min(4, prefs.getInt("avatar", 0)));
+                  personality = Math.max(0, Math.min(3, prefs.getInt("personality", 0)));
+                  room = Math.max(0, Math.min(2, prefs.getInt("room", 0)));
+                  xp = Math.max(0, prefs.getInt("xp", 0));
+                  food = clamp(prefs.getFloat("food", 85));
+                  energy = clamp(prefs.getFloat("energy", 85));
+                  mood = clamp(prefs.getFloat("mood", 85));
+                  clean = clamp(prefs.getFloat("clean", 85));
+                  last = prefs.getLong("last", System.currentTimeMillis());
+                  advance();
+              }
+          
+              static float clamp(float value) {
+                  return Math.max(0, Math.min(100, value));
+              }
+          
+              void advance() {
+                  long now = System.currentTimeMillis();
+                  if (created) {
+                      double hours = Math.max(0, Math.min(72, (now - last) / 3600000.0));
+                      food = clamp(food - (float)(5.0 * hours));
+                      energy = clamp(energy - (float)(3.0 * hours));
+                      mood = clamp(mood - (float)(2.5 * hours));
+                      clean = clamp(clean - (float)(3.0 * hours));
+                  }
+                  last = now;
+              }
+          
+              int level() { return 1 + xp / 60; }
+          
+              int expression() {
+                  if (energy < 25) return 1;
+                  if (mood < 30 || food < 25 || clean < 20) return 2;
+                  return 0;
+              }
+          
+              String need() {
+                  if (food < 25) return "Очень хочется перекусить…";
+                  if (energy < 25) return "Я немного устал.";
+                  if (clean < 25) return "Хочу умыться!";
+                  if (mood < 30) return "Побудь со мной, пожалуйста.";
+                  if (mood >= 80) return "Сегодня отличный день!";
+                  return "Мне хорошо рядом с тобой.";
+              }
+          
+              void gain(int amount) {
+                  xp = Math.min(999999, xp + Math.max(0, amount));
+              }
+          
+              String care(int action) {
+                  advance();
+                  switch (action) {
+                      case 0:
+                          if (food >= 99) return "Спасибо, я уже наелся!";
+                          food = clamp(food + 26);
+                          mood = clamp(mood + 4);
+                          gain(5);
+                          return "М-м-м, очень вкусно!";
+                      case 1:
+                          if (energy >= 99) return "Я уже полон сил!";
+                          energy = clamp(energy + 35);
+                          gain(4);
+                          return "Отдохнул. Теперь можно веселиться!";
+                      case 2:
+                          if (clean >= 99) return "Я уже чистенький!";
+                          clean = clamp(clean + 35);
+                          mood = clamp(mood + 5);
+                          gain(4);
+                          return "Теперь я как новенький!";
+                      default:
+                          if (energy < 10 || food < 10) return "Сначала немного поедим или отдохнём.";
+                          if (mood >= 99) return "Я и так счастлив!";
+                          mood = clamp(mood + 20);
+                          energy = clamp(energy - 8);
+                          food = clamp(food - 5);
+                          gain(6);
+                          return "Вот это было весело!";
+                  }
+              }
+          
+              boolean canPlay() {
+                  advance();
+                  return energy >= 10 && food >= 10;
+              }
+          
+              void finishGame(int score) {
+                  advance();
+                  mood = clamp(mood + 8 + score);
+                  energy = clamp(energy - 10);
+                  food = clamp(food - 6);
+                  gain(score * 2);
+              }
+          
+              void save() {
+                  prefs.edit().putBoolean("created", created)
+                      .putString("name", name).putInt("avatar", avatar)
+                      .putInt("personality", personality).putInt("room", room)
+                      .putInt("xp", xp).putFloat("food", food)
+                      .putFloat("energy", energy).putFloat("mood", mood)
+                      .putFloat("clean", clean).putLong("last", last).apply();
+              }
+          
+              void reset() {
+                  prefs.edit().clear().apply();
+                  created = false;
+                  name = "";
+                  avatar = personality = room = xp = 0;
+                  food = energy = mood = clean = 85;
+                  last = System.currentTimeMillis();
+              }
+          }
+          MF_SOURCE_8_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/PetScene.java" <<'MF_SOURCE_9_EOF'
+          package com.iwt.minifriend;
+          
+          import android.content.Context;
+          import android.graphics.*;
+          import android.view.View;
+          
+          final class PetScene extends View {
+              private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+              private int avatar, room, expression;
+              private Bitmap photo;
+              private static final int[][] PALETTES = {
+                  {0xff272449, 0xff43365d, 0xff1d203b, 0xff7763aa, 0xffb49bff},
+                  {0xff25473f, 0xff356257, 0xff142e2c, 0xff609d87, 0xffa0e9ce},
+                  {0xff472d46, 0xff654153, 0xff2e2034, 0xffa26b83, 0xffffb6a4}
+              };
+          
+              PetScene(Context context) {
+                  super(context);
+                  setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+                  setContentDescription("Комната и персонаж");
+              }
+          
+              void setFriend(int avatar, int room, Bitmap photo, int expression) {
+                  this.avatar = Math.max(0, Math.min(4, avatar));
+                  this.room = Math.max(0, Math.min(2, room));
+                  this.photo = photo;
+                  this.expression = expression;
+                  invalidate();
+              }
+          
+              private void color(int c) {
+                  p.setShader(null);
+                  p.setStyle(Paint.Style.FILL);
+                  p.setColor(c);
+              }
+          
+              private void rounded(Canvas c, float l, float t, float r, float b, float rad, int col) {
+                  color(col);
+                  c.drawRoundRect(l, t, r, b, rad, rad, p);
+              }
+          
+              private void oval(Canvas c, float l, float t, float r, float b, int col) {
+                  color(col);
+                  c.drawOval(l, t, r, b, p);
+              }
+          
+              private void line(Canvas c, float x1, float y1, float x2, float y2, float width, int col) {
+                  color(col);
+                  p.setStrokeWidth(width);
+                  p.setStrokeCap(Paint.Cap.ROUND);
+                  c.drawLine(x1, y1, x2, y2, p);
+              }
+          
+              private void triangle(Canvas c, float x1, float y1, float x2, float y2, float x3, float y3, int col) {
+                  Path path = new Path();
+                  path.moveTo(x1, y1); path.lineTo(x2, y2); path.lineTo(x3, y3); path.close();
+                  color(col);
+                  c.drawPath(path, p);
+              }
+          
+              private void star(Canvas c, float x, float y, float s, int col) {
+                  Path path = new Path();
+                  path.moveTo(x, y - s);
+                  path.lineTo(x + s * .28f, y - s * .28f);
+                  path.lineTo(x + s, y);
+                  path.lineTo(x + s * .28f, y + s * .28f);
+                  path.lineTo(x, y + s);
+                  path.lineTo(x - s * .28f, y + s * .28f);
+                  path.lineTo(x - s, y);
+                  path.lineTo(x - s * .28f, y - s * .28f);
+                  path.close(); color(col); c.drawPath(path, p);
+              }
+          
+              @Override protected void onDraw(Canvas c) {
+                  super.onDraw(c);
+                  float sx = getWidth() / 360f, sy = getHeight() / 240f;
+                  c.save();
+                  c.scale(sx, sy);
+                  Path clip = new Path();
+                  clip.addRoundRect(new RectF(0,0,360,240), 19,19, Path.Direction.CW);
+                  c.clipPath(clip);
+                  int[] a = PALETTES[room];
+                  p.setStyle(Paint.Style.FILL);
+                  p.setShader(new LinearGradient(0,0,340,240,a[0],a[1],Shader.TileMode.CLAMP));
+                  c.drawRect(0,0,360,240,p);
+                  p.setShader(null);
+          
+                  // Window and moon.
+                  rounded(c,22,22,120,112,12,0xff121a30);
+                  rounded(c,28,28,114,106,8,0xff202c49);
+                  oval(c,48,38,77,67,0xffe6d6a8);
+                  oval(c,57,33,82,59,0xff202c49);
+                  star(c,89,48,4,0xffd0c4ef);
+                  star(c,45,82,3,0xffd0c4ef);
+                  line(c,71,29,71,105,3,0xff48506d);
+                  line(c,29,67,113,67,3,0xff48506d);
+          
+                  // Floor, rug and lamp.
+                  color(a[2]); c.drawRect(0,173,360,240,p);
+                  line(c,0,174,360,174,2,a[3]);
+                  for(int i=0;i<5;i++) line(c, 24 + i*75, 235, 87 + i*56, 175,1.3f,a[0]);
+                  oval(c,78,185,282,225,a[3]);
+                  oval(c,91,190,269,220,a[1]);
+                  rounded(c,283,182,339,194,5,0xff513b4a);
+                  rounded(c,306,96,311,182,2,0xff4b3847);
+                  oval(c,287,176,331,184,0xff604854);
+                  triangle(c,308,46,279,105,338,105,0xfff1c99e);
+                  oval(c,280,96,338,110,0xffffdab7);
+                  star(c,146,44,4,a[4]); star(c,246,61,6,a[4]);
+          
+                  oval(c,113,184,247,205,0x55201b34);
+                  if (avatar == FriendState.CUSTOM && photo != null) {
+                      drawPhoto(c);
+                  } else {
+                      drawPet(c);
+                  }
+                  c.restore();
+              }
+          
+              private void drawPhoto(Canvas c) {
+                  RectF frame = new RectF(107,52,253,193);
+                  rounded(c,103,48,257,197,23,0xffd8c8ff);
+                  rounded(c,107,52,253,193,20,0xff1b1b2c);
+                  c.save();
+                  Path clip = new Path(); clip.addRoundRect(frame,19,19,Path.Direction.CW); c.clipPath(clip);
+                  float scale = Math.min(frame.width()/photo.getWidth(),frame.height()/photo.getHeight());
+                  if (scale > 0) {
+                      float w=photo.getWidth()*scale, h=photo.getHeight()*scale;
+                      RectF dst = new RectF(frame.centerX()-w/2,frame.centerY()-h/2,frame.centerX()+w/2,frame.centerY()+h/2);
+                      color(Color.WHITE); c.drawBitmap(photo,null,dst,p);
+                  }
+                  c.restore();
+              }
+          
+              private void drawPet(Canvas c) {
+                  int base = avatar == 1 ? 0xfff4b77c : avatar == 2 ? 0xff8ad9ba : avatar == 3 ? 0xffd9e7ff : 0xffbda3ff;
+                  int light = avatar == 1 ? 0xffffdfb6 : avatar == 2 ? 0xffbdf7d4 : avatar == 3 ? 0xffedf5ff : 0xffe9d8ff;
+                  int dark = 0xff443451;
+                  if (avatar == 1) {
+                      triangle(c,128,112,125,62,162,94,base);
+                      triangle(c,199,94,235,62,232,114,base);
+                      triangle(c,135,88,133,72,151,92,0xfff6a5a9);
+                      triangle(c,211,91,228,72,226,91,0xfff6a5a9);
+                      oval(c,220,145,250,184,base);
+                  } else if (avatar == 2) {
+                      triangle(c,138,130,100,102,120,166,0xff66b69b);
+                      triangle(c,222,130,260,102,240,166,0xff66b69b);
+                      triangle(c,153,95,160,63,174,96,0xfff4da9c);
+                      triangle(c,186,96,201,63,208,96,0xfff4da9c);
+                  } else if (avatar == 3) {
+                      oval(c,113,103,165,155,base);
+                      oval(c,150,71,205,132,base);
+                      oval(c,193,98,250,154,base);
+                  } else {
+                      oval(c,140,66,169,116,light);
+                      oval(c,189,62,216,114,light);
+                  }
+                  oval(c,121,90,239,188,base);
+                  oval(c,135,97,225,172,light);
+                  oval(c,134,172,174,196,base);
+                  oval(c,186,172,226,196,base);
+                  oval(c,139,145,156,154,0xffffacc1);
+                  oval(c,204,145,221,154,0xffffacc1);
+                  if (expression == 1) {
+                      line(c,151,131,166,131,3,dark);
+                      line(c,194,131,209,131,3,dark);
+                  } else {
+                      oval(c,151,121,164,140,dark);
+                      oval(c,196,121,209,140,dark);
+                      oval(c,153,123,157,129,Color.WHITE);
+                      oval(c,198,123,202,129,Color.WHITE);
+                  }
+                  if (expression == 2) {
+                      color(dark); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3.2f); p.setStrokeCap(Paint.Cap.ROUND);
+                      c.drawArc(171,151,189,164,205,130,false,p); p.setStyle(Paint.Style.FILL);
+                  } else if (expression == 1) {
+                      oval(c,176,148,185,156,dark);
+                  } else {
+                      color(dark); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3.2f); p.setStrokeCap(Paint.Cap.ROUND);
+                      c.drawArc(170,141,190,157,12,156,false,p); p.setStyle(Paint.Style.FILL);
+                  }
+              }
+          }
+          MF_SOURCE_9_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/MainActivity.java" <<'MF_SOURCE_10_EOF'
+          package com.iwt.minifriend;
+          
+          import android.app.Activity;
+          import android.app.AlertDialog;
+          import android.content.Intent;
+          import android.content.res.ColorStateList;
+          import android.graphics.Bitmap;
+          import android.graphics.BitmapFactory;
+          import android.graphics.Color;
+          import android.graphics.ImageDecoder;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.GradientDrawable;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.text.InputFilter;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.view.ViewGroup;
+          import android.widget.*;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.nio.file.Files;
+          import java.nio.file.StandardCopyOption;
+          import java.util.Locale;
+          import java.util.Random;
+          import java.util.function.IntConsumer;
+          
+          public class MainActivity extends Activity {
+              private static final int BG=0xff10121d, CARD=0xff1b1e2c, SURFACE=0xff263044,
+                  TEXT=0xfff2eeff, MUTED=0xffaeb3cc, ACCENT=0xffb49aff, DARK=0xff241a44;
+              private static final int PICK_IMAGE=1201;
+              private static final String[] PERSONALITIES={"Добрый","Весёлый","Дерзкий","Спокойный"};
+              private static final String[] AVATARS={"Пух","Кот","Дракон","Облако"};
+              private static final String[] ROOMS={"Ночь","Лес","Закат"};
+              private static final String[] STAT_NAMES={"Сытость","Энергия","Настроение","Чистота"};
+              private static final int[] STAT_COLORS={0xffffb68c,0xff85c9ff,0xffc7a6fd,0xff8bdcbf};
+              private final Random random=new Random();
+              private final Handler handler=new Handler(Looper.getMainLooper());
+              private FriendState state;
+              private LinearLayout root;
+              private TextView[] meterValues=new TextView[4];
+              private ProgressBar[] meters=new ProgressBar[4];
+              private TextView statusText, levelText;
+              private ProgressBar friendshipBar;
+              private PetScene homeScene, setupScene;
+              private boolean home=false, editing=false;
+              private String lastMessage="";
+              private EditText nameInput;
+              private int draftAvatar,draftPersonality,draftRoom;
+              private Bitmap homePhoto,draftPhoto;
+              private Button[] avatarButtons;
+              private Button photoButton;
+          
+              private final Runnable tick=new Runnable() {
+                  @Override public void run() {
+                      if (state!=null && state.created) {
+                          state.advance();
+                          state.save();
+                          if (home) { lastMessage=""; updateHome(); }
+                      }
+                      handler.postDelayed(this,30000);
+                  }
+              };
+          
+              @Override public void onCreate(Bundle bundle) {
+                  super.onCreate(bundle);
+                  getWindow().setStatusBarColor(BG);
+                  getWindow().setNavigationBarColor(BG);
+                  state=new FriendState(this);
+                  if(state.created) { state.save(); showHome(); }
+                  else showSetup(false);
+              }
+          
+              @Override protected void onResume() {
+                  super.onResume();
+                  if(state!=null && state.created) {
+                      state.advance(); state.save();
+                      if(home) updateHome();
+                  }
+                  handler.removeCallbacks(tick);
+                  handler.postDelayed(tick,30000);
+              }
+          
+              @Override protected void onPause() {
+                  handler.removeCallbacks(tick);
+                  if(state!=null && state.created) { state.advance(); state.save(); }
+                  super.onPause();
+              }
+          
+              private int dp(float v) { return Math.round(v*getResources().getDisplayMetrics().density); }
+          
+              private GradientDrawable shape(int color,float radius) {
+                  GradientDrawable d=new GradientDrawable();
+                  d.setColor(color); d.setCornerRadius(dp(radius)); return d;
+              }
+          
+              private LinearLayout vertical() {
+                  LinearLayout l=new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l;
+              }
+          
+              private LinearLayout horizontal() {
+                  LinearLayout l=new LinearLayout(this); l.setOrientation(LinearLayout.HORIZONTAL); l.setGravity(Gravity.CENTER_VERTICAL); return l;
+              }
+          
+              private TextView text(String value,float size,int color,boolean bold) {
+                  TextView t=new TextView(this);
+                  t.setText(value); t.setTextSize(size); t.setTextColor(color);
+                  t.setIncludeFontPadding(true);
+                  if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+                  return t;
+              }
+          
+              private void add(LinearLayout parent,View child,int height,int bottom) {
+                  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(
+                      ViewGroup.LayoutParams.MATCH_PARENT,height<0?height:dp(height));
+                  lp.bottomMargin=dp(bottom);
+                  parent.addView(child,lp);
+              }
+          
+              private void weighted(LinearLayout parent,View child,int height,int right) {
+                  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,height<0?height:dp(height),1f);
+                  lp.rightMargin=dp(right);
+                  parent.addView(child,lp);
+              }
+          
+              private LinearLayout box(int color,int padding) {
+                  LinearLayout l=vertical();
+                  l.setBackground(shape(color,18));
+                  l.setPadding(dp(padding),dp(padding),dp(padding),dp(padding));
+                  return l;
+              }
+          
+              private Button button(String label, boolean primary) {
+                  Button b=new Button(this);
+                  b.setText(label); b.setAllCaps(false); b.setTextSize(15);
+                  b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+                  b.setMinHeight(dp(44)); b.setMinimumHeight(0);
+                  b.setPadding(dp(6),dp(8),dp(6),dp(8));
+                  b.setElevation(0f); b.setStateListAnimator(null);
+                  b.setBackgroundTintList(null);
+                  paintChoice(b,primary);
+                  return b;
+              }
+          
+              private void paintChoice(Button b,boolean selected) {
+                  b.setBackground(shape(selected?ACCENT:SURFACE,14));
+                  b.setTextColor(selected?DARK:TEXT);
+              }
+          
+              private EditText input(String hint,String initial) {
+                  EditText e=new EditText(this);
+                  e.setSingleLine(true); e.setHint(hint); e.setText(initial);
+                  e.setTextColor(TEXT); e.setHintTextColor(MUTED); e.setTextSize(16);
+                  e.setBackground(shape(SURFACE,14));
+                  e.setPadding(dp(14),dp(14),dp(14),dp(14));
+                  return e;
+              }
+          
+              private void screen() {
+                  ScrollView s=new ScrollView(this);
+                  s.setFillViewport(true); s.setBackgroundColor(BG);
+                  s.setVerticalScrollBarEnabled(false);
+                  root=vertical();
+                  root.setPadding(dp(18),dp(16),dp(18),dp(22));
+                  s.addView(root,new ScrollView.LayoutParams(
+                      ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
+                  setContentView(s);
+              }
+          
+              private void heading(LinearLayout parent,String value) {
+                  add(parent,text(value,15,TEXT,true),-2,7);
+              }
+          
+              private Button[] options(LinearLayout parent,String[] values,int chosen,int perRow,IntConsumer change) {
+                  Button[] buttons=new Button[values.length];
+                  for(int i=0;i<values.length;i+=perRow){
+                      LinearLayout row=horizontal();
+                      int end=Math.min(i+perRow,values.length);
+                      for(int j=i;j<end;j++){
+                          final int index=j;
+                          Button b=button(values[j],j==chosen);
+                          b.setTextSize(13); buttons[j]=b;
+                          weighted(row,b,47,j==end-1?0:6);
+                          b.setOnClickListener(v->{
+                              for(int k=0;k<buttons.length;k++) if(buttons[k]!=null)paintChoice(buttons[k],k==index);
+                              change.accept(index);
+                          });
+                      }
+                      add(parent,row,-2,7);
+                  }
+                  return buttons;
+              }
+          
+              private File avatarFile() { return new File(getFilesDir(),"avatar.png"); }
+              private File draftFile() { return new File(getFilesDir(),"draft_avatar.png"); }
+          
+              private void showSetup(boolean edit) {
+                  home=false; editing=edit; draftFile().delete();
+                  draftAvatar=edit?state.avatar:0;
+                  draftRoom=edit?state.room:0;
+                  draftPersonality=edit?state.personality:0;
+                  draftPhoto=(edit&&draftAvatar==FriendState.CUSTOM)?BitmapFactory.decodeFile(avatarFile().getAbsolutePath()):null;
+                  screen();
+                  add(root,text(edit?"Твой друг":"Mini Friend",30,TEXT,true),-2,4);
+                  add(root,text(edit?"Настрой его внешность и комнату":"Создай друга, которого захочется встречать каждый день.",14,MUTED,false),-2,16);
+                  setupScene=new PetScene(this);
+                  add(root,setupScene,212,17);
+                  refreshSetupScene();
+          
+                  heading(root,"Имя");
+                  nameInput=input("Придумай имя",edit?state.name:"");
+                  nameInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(24)});
+                  add(root,nameInput,54,15);
+                  heading(root,"Внешность");
+                  avatarButtons=options(root,AVATARS,draftAvatar,4,index->{
+                      draftAvatar=index; draftPhoto=null;
+                      if(photoButton!=null)paintChoice(photoButton,false);
+                      refreshSetupScene();
+                  });
+                  photoButton=button("＋  Выбрать фото из галереи",draftAvatar==FriendState.CUSTOM);
+                  photoButton.setOnClickListener(v->openPicker());
+                  add(root,photoButton,47,15);
+          
+                  heading(root,"Характер");
+                  options(root,PERSONALITIES,draftPersonality,2,index->draftPersonality=index);
+                  heading(root,"Комната");
+                  options(root,ROOMS,draftRoom,3,index->{draftRoom=index;refreshSetupScene();});
+                  Button create=button(edit?"Сохранить изменения":"Создать друга",true);
+                  add(root,create,56,8);
+                  create.setOnClickListener(v->saveSetup());
+                  if(edit){
+                      Button cancel=button("Назад",false);
+                      add(root,cancel,47,0);
+                      cancel.setOnClickListener(v->{draftFile().delete();showHome();});
+                  }
+                  root.setFocusableInTouchMode(true); root.requestFocus();
+              }
+          
+              private void refreshSetupScene() {
+                  if(setupScene!=null)setupScene.setFriend(draftAvatar,draftRoom,draftPhoto,0);
+              }
+          
+              private void openPicker() {
+                  Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                  intent.setType("image/*"); intent.addCategory(Intent.CATEGORY_OPENABLE);
+                  try { startActivityForResult(intent,PICK_IMAGE); }
+                  catch(Exception e){toast("Не удалось открыть галерею.");}
+              }
+          
+              @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
+                  super.onActivityResult(requestCode,resultCode,data);
+                  if(requestCode!=PICK_IMAGE||resultCode!=RESULT_OK||data==null||data.getData()==null||home)return;
+                  try {
+                      Bitmap img=readPhoto(data.getData());
+                      if(img==null)throw new IllegalArgumentException("Invalid image");
+                      try(FileOutputStream stream=new FileOutputStream(draftFile())){
+                          if(!img.compress(Bitmap.CompressFormat.PNG,100,stream))throw new IllegalStateException("Encode failed");
+                      }
+                      draftPhoto=img; draftAvatar=FriendState.CUSTOM;
+                      if(avatarButtons!=null)for(Button b:avatarButtons)paintChoice(b,false);
+                      if(photoButton!=null)paintChoice(photoButton,true);
+                      refreshSetupScene();
+                  }catch(Exception e){toast("Не удалось загрузить фото. Выбери другое изображение.");}
+              }
+          
+              private Bitmap readPhoto(Uri uri) throws Exception {
+                  if(Build.VERSION.SDK_INT>=28){
+                      return ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),uri),(decoder,info,source)->{
+                          int w=info.getSize().getWidth(), h=info.getSize().getHeight();
+                          float scale=Math.min(1f,900f/Math.max(w,h));
+                          decoder.setTargetSize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
+                          decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                      });
+                  }
+                  BitmapFactory.Options opts=new BitmapFactory.Options();
+                  opts.inJustDecodeBounds=true;
+                  try(InputStream s=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(s,null,opts);}
+                  if(opts.outWidth<=0||opts.outHeight<=0)return null;
+                  int sample=1;
+                  while(Math.max(opts.outWidth,opts.outHeight)/sample>1500)sample*=2;
+                  opts.inJustDecodeBounds=false; opts.inSampleSize=sample;
+                  try(InputStream s=getContentResolver().openInputStream(uri)){return BitmapFactory.decodeStream(s,null,opts);}
+              }
+          
+              private void saveSetup() {
+                  String name=nameInput.getText().toString().trim();
+                  if(name.isEmpty()){nameInput.setError("Введи имя друга");return;}
+                  if(draftAvatar==FriendState.CUSTOM){
+                      try{
+                          if(draftFile().exists())Files.copy(draftFile().toPath(),avatarFile().toPath(),StandardCopyOption.REPLACE_EXISTING);
+                          if(!avatarFile().exists())throw new IllegalStateException("Missing image");
+                      }catch(Exception e){toast("Не удалось сохранить фото.");return;}
+                  }else avatarFile().delete();
+                  draftFile().delete();
+                  if(!state.created){
+                      state.food=state.energy=state.mood=state.clean=85;
+                      state.xp=0; state.last=System.currentTimeMillis();
+                  }
+                  state.created=true;
+                  state.name=name; state.avatar=draftAvatar; state.room=draftRoom; state.personality=draftPersonality;
+                  state.save(); lastMessage="Привет! Рад, что ты здесь.";
+                  if(getCurrentFocus()!=null){
+                      ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE))
+                          .hideSoftInputFromWindow(getCurrentFocus().getWindowToken(),0);
+                  }
+                  showHome();
+              }
+          
+              private void showHome() {
+                  home=true; editing=false; state.advance(); state.save();
+                  homePhoto=state.avatar==FriendState.CUSTOM?BitmapFactory.decodeFile(avatarFile().getAbsolutePath()):null;
+                  screen();
+                  LinearLayout header=horizontal();
+                  LinearLayout head=vertical();
+                  head.addView(text("ТВОЙ МИНИ-ДРУГ",11,MUTED,true));
+                  TextView name=text(state.name,30,TEXT,true); name.setMaxLines(2); head.addView(name);
+                  header.addView(head,new LinearLayout.LayoutParams(0,-2,1));
+                  Button settings=button("Настройки",false); settings.setTextSize(12);
+                  header.addView(settings,new LinearLayout.LayoutParams(dp(98),dp(43)));
+                  settings.setOnClickListener(v->showSettings());
+                  add(root,header,-2,12);
+          
+                  homeScene=new PetScene(this);
+                  add(root,homeScene,236,9);
+                  homeScene.setOnClickListener(v->{
+                      lastMessage=reply(""); state.mood=FriendState.clamp(state.mood+1); state.save(); updateHome();
+                  });
+                  statusText=text("",15,TEXT,true);
+                  statusText.setGravity(Gravity.CENTER);
+                  add(root,statusText,-2,15);
+                  LinearLayout friendship=box(CARD,13);
+                  levelText=text("",13,TEXT,true); add(friendship,levelText,-2,6);
+                  friendshipBar=progress(ACCENT);
+                  add(friendship,friendshipBar,9,0);
+                  add(root,friendship,-2,17);
+          
+                  heading(root,"Состояние");
+                  for(int r=0;r<2;r++){
+                      LinearLayout row=horizontal(); row.setGravity(Gravity.TOP);
+                      for(int col=0;col<2;col++){
+                          int index=r*2+col;
+                          LinearLayout tile=box(CARD,12);
+                          LinearLayout label=horizontal();
+                          TextView stat=text(STAT_NAMES[index],12,MUTED,true);
+                          label.addView(stat,new LinearLayout.LayoutParams(0,-2,1));
+                          meterValues[index]=text("",13,STAT_COLORS[index],true); label.addView(meterValues[index]);
+                          add(tile,label,-2,8);
+                          meters[index]=progress(STAT_COLORS[index]);
+                          add(tile,meters[index],8,0);
+                          weighted(row,tile,-2,col==0?8:0);
+                      }
+                      add(root,row,-2,8);
+                  }
+                  heading(root,"Уход");
+                  String[] actions={"🍎  Покормить","☾  Отдохнуть","💧  Умыть","♡  Поиграть"};
+                  for(int i=0;i<4;i+=2){
+                      LinearLayout row=horizontal();
+                      for(int j=i;j<i+2;j++){
+                          final int index=j; Button b=button(actions[j],j==0);
+                          b.setOnClickListener(v->{
+                              lastMessage=state.care(index); state.save(); updateHome(); bounce();
+                          });
+                          weighted(row,b,52,j==i?8:0);
+                      }
+                      add(root,row,-2,8);
+                  }
+                  LinearLayout more=horizontal();
+                  Button talk=button("♧  Поговорить",false);
+                  Button game=button("✦  Мини-игра",false);
+                  weighted(more,talk,51,8); weighted(more,game,51,0);
+                  talk.setOnClickListener(v->showChat()); game.setOnClickListener(v->showGame());
+                  add(root,more,-2,5);
+                  updateHome();
+              }
+          
+              private ProgressBar progress(int color) {
+                  ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+                  bar.setMax(100);
+                  bar.setProgressTintList(ColorStateList.valueOf(color));
+                  bar.setProgressBackgroundTintList(ColorStateList.valueOf(0xff33384c));
+                  return bar;
+              }
+          
+              private void updateHome() {
+                  if(!home||homeScene==null||statusText==null)return;
+                  float[] vals={state.food,state.energy,state.mood,state.clean};
+                  for(int i=0;i<4;i++){
+                      int n=Math.round(vals[i]); meterValues[i].setText(n+"%");
+                      meters[i].setProgress(n);
+                  }
+                  levelText.setText("Уровень дружбы "+state.level()+"  ·  "+(state.xp%60)+"/60 XP");
+                  friendshipBar.setProgress((state.xp%60)*100/60);
+                  statusText.setText(lastMessage.isEmpty()?state.need():lastMessage);
+                  homeScene.setFriend(state.avatar,state.room,homePhoto,state.expression());
+              }
+          
+              private void bounce(){
+                  if(homeScene==null)return;
+                  homeScene.animate().cancel(); homeScene.setScaleX(.98f); homeScene.setScaleY(.98f);
+                  homeScene.animate().scaleX(1f).scaleY(1f).setDuration(180).start();
+              }
+          
+              private String reply(String input) {
+                  String s=input.trim().toLowerCase(new Locale("ru"));
+                  if(s.contains("привет")||s.contains("здаров"))return state.personality==2?"О, явился! Привет, кент.":"Привет! Рад тебя видеть.";
+                  if(s.contains("как дела")||s.contains("как ты"))return state.need();
+                  if(s.contains("груст")||s.contains("плохо")||s.contains("устал"))return "Я рядом. Давай немного отдохнём.";
+                  if(s.contains("люблю")||s.contains("друг"))return "Мне очень приятно быть твоим другом!";
+                  String[][] phrases={
+                      {"Как здорово, что мы вместе!","Расскажи ещё. Мне нравится слушать.","Хочу провести с тобой день."},
+                      {"О, это звучит весело!","Давай устроим маленькое приключение!","Ха-ха! Ты умеешь меня удивлять."},
+                      {"Ну ты даёшь!","Вот это разговор по душам, кент.","Ладно, признаю: с тобой не скучно."},
+                      {"Я слушаю.","Никуда не спешим. Всё хорошо.","Мне нравится наша спокойная компания."}
+                  };
+                  String[] lines=phrases[state.personality];
+                  return lines[random.nextInt(lines.length)];
+              }
+          
+              private void showChat() {
+                  LinearLayout panel=vertical(); panel.setPadding(dp(18),dp(8),dp(18),dp(6));
+                  TextView response=text(reply(""),16,TEXT,true); response.setPadding(dp(12),dp(12),dp(12),dp(12)); response.setBackground(shape(CARD,14));
+                  add(panel,response,-2,11);
+                  EditText field=input("Написать другу…","");
+                  field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(200)});
+                  add(panel,field,52,10);
+                  Button send=button("Отправить",true); add(panel,send,47,0);
+                  send.setOnClickListener(v->{
+                      String msg=field.getText().toString().trim();
+                      if(msg.isEmpty())return;
+                      lastMessage=reply(msg); response.setText(lastMessage); field.setText("");
+                      if(state.mood<98){state.mood=FriendState.clamp(state.mood+2);state.gain(1);}
+                      state.save(); updateHome();
+                  });
+                  new AlertDialog.Builder(this).setTitle("Диалог с "+state.name)
+                      .setView(panel).setPositiveButton("Закрыть",null).show();
+              }
+          
+              private void showGame(){
+                  if(!state.canPlay()){lastMessage="Для игры нужно немного сил и еды.";state.save();updateHome();return;}
+                  LinearLayout panel=vertical(); panel.setPadding(dp(18),dp(8),dp(18),dp(10));
+                  TextView result=text("Найди звезду 8 раз",16,TEXT,true); add(panel,result,-2,10);
+                  Button[] cells=new Button[9];
+                  int[] spot={random.nextInt(9)},score={0},moves={0};
+                  boolean[] finished={false};
+                  for(int i=0;i<9;i+=3){
+                      LinearLayout row=horizontal();
+                      for(int j=i;j<i+3;j++){
+                          final int at=j; Button cell=button(j==spot[0]?"✦":"·",j==spot[0]); cell.setTextSize(23);
+                          cells[j]=cell; weighted(row,cell,58,j==i+2?0:7);
+                          cell.setOnClickListener(v->{
+                              if(finished[0])return;
+                              moves[0]++;
+                              if(at==spot[0])score[0]++;
+                              if(moves[0]>=8){
+                                  finished[0]=true;
+                                  state.finishGame(score[0]); state.save();
+                                  lastMessage="Сыграли! Звёзд: "+score[0]+"/8.";
+                                  updateHome();
+                                  result.setText("Готово! "+score[0]+"/8  ·  +"+(score[0]*2)+" XP");
+                                  for(Button b:cells){b.setEnabled(false);b.setText("·");paintChoice(b,false);}
+                              }else{
+                                  result.setText("Ход "+(moves[0]+1)+"/8  ·  Звёзды: "+score[0]);
+                                  spot[0]=(spot[0]+1+random.nextInt(8))%9;
+                                  for(int k=0;k<9;k++){cells[k].setText(k==spot[0]?"✦":"·");paintChoice(cells[k],k==spot[0]);}
+                              }
+                          });
+                      }
+                      add(panel,row,-2,7);
+                  }
+                  new AlertDialog.Builder(this).setTitle("Поймай звёздочку")
+                      .setView(panel).setPositiveButton("Закрыть",null).show();
+              }
+          
+              private void showSettings(){
+                  new AlertDialog.Builder(this).setTitle("Настройки")
+                      .setItems(new String[]{"Изменить друга и комнату","Начать заново"},(dialog,which)->{
+                          if(which==0)showSetup(true);
+                          else new AlertDialog.Builder(this).setTitle("Начать заново?")
+                              .setMessage("Твой персонаж, фото и весь прогресс будут удалены.")
+                              .setNegativeButton("Отмена",null).setPositiveButton("Удалить",(d,w)->{
+                                  state.reset();avatarFile().delete();draftFile().delete();lastMessage="";showSetup(false);
+                              }).show();
+                      }).setNegativeButton("Закрыть",null).show();
+              }
+          
+              private void toast(String message){Toast.makeText(this,message,Toast.LENGTH_SHORT).show();}
+          
+              @Override public void onBackPressed(){
+                  if(!home&&editing){draftFile().delete();showHome();}else super.onBackPressed();
+              }
+          }
+          MF_SOURCE_10_EOF
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build APK
+        run: |
+          gradle --no-daemon :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk Mini-Friend-v1.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mini-Friend-APK
+          path: Mini-Friend-v1.apk
+          if-no-files-found: error
+          retention-days: 30
