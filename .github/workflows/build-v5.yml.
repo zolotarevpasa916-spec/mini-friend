@@ -1,0 +1,1426 @@
+
+name: Build Mini Friend v5
+
+on:
+  push:
+    branches: [game-v4]
+    paths:
+      - '.github/workflows/build-v5.yml'
+      - 'assets/sprites/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Restore v4 source files
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          lines = Path(".github/workflows/build-v4.yml").read_text(
+              encoding="utf-8").splitlines()
+
+          start = next(
+              i for i, line in enumerate(lines)
+              if line.strip() == "- name: Generate Mini Friend project"
+          )
+
+          run = next(
+              i for i in range(start, len(lines))
+              if lines[i].strip() == "run: |"
+          )
+
+          indent = len(lines[run]) - len(lines[run].lstrip()) + 2
+          result = []
+
+          for line in lines[run+1:]:
+              if line.strip() and len(line)-len(line.lstrip()) < indent:
+                  break
+              result.append(line[indent:] if len(line) >= indent else "")
+
+          Path("/tmp/mf-generate.sh").write_text(
+              "\n".join(result)+"\n", encoding="utf-8")
+          PY
+
+          bash /tmp/mf-generate.sh
+
+      - name: Analyze original sprite sheets
+        shell: bash
+        run: |
+          python3 -m pip install --quiet Pillow
+
+          mkdir -p tools
+
+          cat > tools/sprite_atlas.py <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          import json
+          import statistics
+
+          ROOT = Path("app/src/main/assets")
+
+          IDS = ["kuroko","kagami","aomine","akashi","kaneki"]
+          COUNTS = [7,8,8,4,5,8,6,6,6,8,8]
+          ATLAS = {}
+
+          for char in IDS:
+              path = ROOT / "sprites" / (char+".png")
+              image = Image.open(path).convert("RGBA")
+              w,h = image.size
+
+              alpha = image.getchannel("A").tobytes()
+
+              threshold = 165 if char == "aomine" else 95
+              mask = bytearray(v >= threshold for v in alpha)
+
+              components = []
+
+              for i in range(w*h):
+                  if not mask[i]:
+                      continue
+
+                  mask[i] = 0
+                  stack = [i]
+
+                  size = 0
+                  sx = sy = 0
+                  left,top,right,bottom = w,h,0,0
+
+                  while stack:
+                      pos = stack.pop()
+                      x = pos % w
+                      y = pos // w
+
+                      size += 1
+                      sx += x
+                      sy += y
+
+                      left = min(left,x)
+                      right = max(right,x)
+                      top = min(top,y)
+                      bottom = max(bottom,y)
+
+                      for dy in (-1,0,1):
+                          for dx in (-1,0,1):
+                              if dx == 0 and dy == 0:
+                                  continue
+
+                              nx,ny = x+dx,y+dy
+
+                              if not (0 <= nx < w and 0 <= ny < h):
+                                  continue
+
+                              n = ny*w+nx
+
+                              if mask[n]:
+                                  mask[n] = 0
+                                  stack.append(n)
+
+                  if size > 1000:
+                      components.append({
+                          "box":[left,top,right,bottom],
+                          "cx":sx/size,
+                          "cy":sy/size
+                      })
+
+              if len(components) != 74:
+                  raise RuntimeError(
+                      f"{char}: expected 74 frames, found {len(components)}"
+                  )
+
+              components.sort(key=lambda c:(c["cy"],c["cx"]))
+
+              rows = []
+              offset = 0
+
+              for count in COUNTS:
+                  row = components[offset:offset+count]
+                  row.sort(key=lambda c:c["cx"])
+                  rows.append(row)
+                  offset += count
+
+              reference = statistics.median(
+                  c["box"][3]-c["box"][1]+1 for c in rows[0]
+              )
+
+              frames = []
+
+              for row in rows:
+                  output = []
+
+                  for c in row:
+                      l,t,r,b = c["box"]
+
+                      head_end = t + int((b-t)*0.48)
+                      total_x = 0
+                      total = 0
+
+                      for y in range(t,head_end+1):
+                          for x in range(l,r+1):
+                              if alpha[y*w+x] >= 130:
+                                  total_x += x
+                                  total += 1
+
+                      anchor_x = (
+                          round(total_x/total)-l
+                          if total else (r-l)//2
+                      )
+
+                      width = r-l+1
+                      height = b-t+1
+
+                      output.append([
+                          l,t,width,height,anchor_x,height
+                      ])
+
+                  frames.append(output)
+
+              ATLAS[char] = {
+                  "width":w,
+                  "height":h,
+                  "ref":reference,
+                  "frames":frames
+              }
+
+              print(char, ": 74 exact frames detected")
+
+          result = json.dumps(ATLAS,separators=(",",":"))
+
+          (ROOT/"atlas.json").write_text(result,encoding="utf-8")
+
+          (ROOT/"js/atlas-data.js").write_text(
+              "window.MF_ATLAS="+result+";",
+              encoding="utf-8"
+          )
+
+          print("Atlas complete: 370 frames")
+          PY
+
+          python3 tools/sprite_atlas.py
+
+      - name: Fix animation rendering
+        shell: bash
+        run: |
+          cat > app/src/main/assets/js/atlas-render.js <<'EOF'
+          const legacyDrawSprite = drawSprite;
+
+          const blinkFrames = {
+              kuroko:4,
+              kagami:6,
+              aomine:6,
+              akashi:6,
+              kaneki:4
+          };
+
+          drawSprite = function(
+              ctx,id,row,frame,x,y,w,h
+          ){
+              const atlas=window.MF_ATLAS[id];
+              const image=assets[id];
+
+              if(!atlas || !image ||
+                  image.width!==atlas.width ||
+                  image.height!==atlas.height){
+                  legacyDrawSprite(
+                      ctx,id,row,frame,x,y,w,h);
+                  return;
+              }
+
+              row=Math.max(0,Math.min(
+                  atlas.frames.length-1,row));
+
+              const frames=atlas.frames[row];
+
+              let index=frame%frames.length;
+
+              if(row===0){
+                  const phase=frame%42;
+
+                  index=phase>=30&&phase<=31
+                      ?blinkFrames[id]
+                      :phase>=37&&phase<=39?1:0;
+              }
+
+              const f=frames[index%frames.length];
+
+              const [sx,sy,sw,sh,ax,ay]=f;
+
+              const scale=Math.min(
+                  h/atlas.ref,
+                  w/(atlas.ref*.9)
+              )*.95;
+
+              const dx=x+w/2-ax*scale;
+              const dy=y+h-4-ay*scale;
+
+              ctx.drawImage(
+                  image,
+                  sx,sy,sw,sh,
+                  dx,dy,sw*scale,sh*scale
+              );
+          };
+          EOF
+
+          cat > app/src/main/assets/js/personality.js <<'EOF'
+          const PERSONALITIES={
+              kuroko:{
+                  title:"Спокойный",
+                  actions:[0,0,0,0,3,7,7,-1],
+                  phrases:[
+                      "Я рядом.",
+                      "Привет.",
+                      "Всё хорошо."
+                  ]
+              },
+              kagami:{
+                  title:"Энергичный",
+                  actions:[0,3,4,4,4,-1,-1,-1],
+                  phrases:[
+                      "Погнали играть!",
+                      "Не расслабляйся!",
+                      "Ещё тренировку!"
+                  ]
+              },
+              aomine:{
+                  title:"Ленивый",
+                  actions:[0,0,0,0,0,8,8,-1],
+                  phrases:[
+                      "Лень...",
+                      "Потом.",
+                      "Дай отдохнуть."
+                  ]
+              },
+              akashi:{
+                  title:"Уверенный",
+                  actions:[0,0,3,8,8,7,-1,-1],
+                  phrases:[
+                      "Всё под контролем.",
+                      "Продолжай.",
+                      "Отличная работа."
+                  ]
+              },
+              kaneki:{
+                  title:"Замкнутый",
+                  actions:[0,0,0,7,7,8,-1,3],
+                  phrases:[
+                      "Я здесь.",
+                      "Просто задумался.",
+                      "Всё нормально."
+                  ]
+              }
+          };
+
+          function randomItem(list){
+              return list[Math.floor(Math.random()*list.length)];
+          }
+          EOF
+
+          cat > app/src/main/assets/js/room-ai.js <<'EOF'
+          let cleanupRoomAI;
+
+          bindRoom=function(){
+              if(cleanupRoomAI)cleanupRoomAI();
+
+              const room=document.getElementById("room-scene");
+              if(!room)return;
+
+              const buddy=room.querySelector(".friend");
+              const canvas=buddy.querySelector("canvas");
+              const profile=PERSONALITIES[S.active!==undefined
+                  ?D.characters[S.active].id:"kuroko"];
+
+              let moveTimer,decisionTimer,speechTimer;
+
+              const bubble=document.createElement("div");
+              bubble.className="friend-speech";
+              room.appendChild(bubble);
+
+              function say(){
+                  bubble.textContent=randomItem(profile.phrases);
+                  bubble.classList.add("visible");
+
+                  clearTimeout(speechTimer);
+                  speechTimer=setTimeout(
+                      ()=>bubble.classList.remove("visible"),2300);
+              }
+
+              function stopMoving(){
+                  clearTimeout(moveTimer);
+
+                  const r=room.getBoundingClientRect();
+                  const b=buddy.getBoundingClientRect();
+
+                  friendX=(b.left+b.width/2-r.left)/r.width*100;
+
+                  buddy.style.transition="none";
+                  buddy.style.left=friendX+"%";
+                  canvas.dataset.row="0";
+
+                  void buddy.offsetWidth;
+              }
+
+              function schedule(delay){
+                  clearTimeout(decisionTimer);
+
+                  decisionTimer=setTimeout(()=>{
+                      if(!room.isConnected)return;
+
+                      const action=randomItem(profile.actions);
+
+                      if(action===-1){
+                          walk(17+Math.random()*66);
+                      }else{
+                          canvas.dataset.row=String(action);
+
+                          if(Math.random()<.30)say();
+
+                          moveTimer=setTimeout(()=>{
+                              canvas.dataset.row="0";
+                              schedule(1600+Math.random()*4000);
+                          },action===0?2500:1500);
+                      }
+                  },delay);
+              }
+
+              function walk(target){
+                  stopMoving();
+                  clearTimeout(decisionTimer);
+
+                  target=Math.max(17,Math.min(83,target));
+
+                  const duration=Math.max(
+                      450,Math.abs(target-friendX)*28
+                  );
+
+                  canvas.dataset.row=target>friendX?"1":"2";
+
+                  buddy.style.transition=
+                      "left "+duration+"ms linear";
+
+                  buddy.style.left=target+"%";
+
+                  moveTimer=setTimeout(()=>{
+                      friendX=target;
+                      canvas.dataset.row="0";
+                      schedule(1800+Math.random()*3500);
+                  },duration+30);
+              }
+
+              room.onpointerdown=e=>{
+                  clearTimeout(decisionTimer);
+                  stopMoving();
+
+                  if(e.target.closest(".friend")){
+                      canvas.dataset.row="3";
+                      say();
+
+                      moveTimer=setTimeout(()=>{
+                          canvas.dataset.row="0";
+                          schedule(2500);
+                      },900);
+                  }else{
+                      const rect=room.getBoundingClientRect();
+
+                      walk(
+                          (e.clientX-rect.left)/rect.width*100
+                      );
+                  }
+              };
+
+              cleanupRoomAI=()=>{
+                  clearTimeout(moveTimer);
+                  clearTimeout(decisionTimer);
+                  clearTimeout(speechTimer);
+              };
+
+              schedule(2000);
+          };
+          EOF
+
+          cat > app/src/main/assets/js/companion-ui.js <<'EOF'
+          function companionPanel(s){
+              const c=D.characters[s.active];
+              const p=PERSONALITIES[c.id];
+
+              return `
+                  <div class="card">
+                      <small>ХАРАКТЕР</small>
+                      <h2>${p.title}</h2>
+                      <p class="muted">
+                          ${c.name} самостоятельно выбирает действия.
+                      </p>
+                  </div>
+
+                  <div class="card">
+                      <h2>Экранный друг</h2>
+
+                      <p class="muted" data-overlay-status>
+                          Проверка...
+                      </p>
+
+                      <button class="primary wide"
+                          data-companion="start">
+                          На экран телефона
+                      </button>
+
+                      <button class="wide"
+                          style="margin-top:8px"
+                          data-companion="stop">
+                          Убрать с экрана
+                      </button>
+                  </div>
+              `;
+          }
+
+          const oldRoomView=roomView;
+
+          roomView=function(s){
+              return oldRoomView(s)+companionPanel(s);
+          };
+
+          const oldSettingsView=settingsView;
+
+          settingsView=function(){
+              return oldSettingsView()+companionPanel(S);
+          };
+
+          const oldCollectionView=collectionView;
+
+          collectionView=function(s){
+              let html=oldCollectionView(s);
+
+              D.characters.forEach(c=>{
+                  html=html.replace(
+                      "<h2>"+c.name+"</h2>",
+                      "<h2>"+c.name+"</h2>"+
+                      '<p class="muted">'+
+                      PERSONALITIES[c.id].title+"</p>"
+                  );
+              });
+
+              return html;
+          };
+
+          window.companionStatus=function(){
+              let running=false;
+
+              try{
+                  running=window.Companion&&Companion.running();
+              }catch(e){}
+
+              document.querySelectorAll("[data-overlay-status]")
+                  .forEach(el=>{
+                      el.textContent=running
+                          ?"Друг находится на экране"
+                          :"Друг находится в комнате";
+                  });
+          };
+
+          setInterval(window.companionStatus,700);
+
+          document.addEventListener("click",e=>{
+              const button=e.target.closest("[data-companion]");
+
+              if(button&&window.Companion){
+                  if(button.dataset.companion==="start"){
+                      Companion.start(D.characters[S.active].id);
+                  }else{
+                      Companion.stop();
+                  }
+
+                  return;
+              }
+
+              const select=e.target.closest("[data-action]");
+
+              if(select&&["select","skin"].includes(
+                  select.dataset.action
+              )){
+                  setTimeout(()=>{
+                      if(window.Companion&&Companion.running()){
+                          Companion.change(D.characters[S.active].id);
+                      }
+                  },0);
+              }
+          });
+          EOF
+
+          cat > app/src/main/assets/css/companion.css <<'EOF'
+          .friend-speech {
+              position:absolute;
+              top:66px;
+              left:50%;
+              transform:translateX(-50%);
+              background:#232831ee;
+              color:white;
+              border-radius:14px;
+              padding:9px 15px;
+              font-size:12px;
+              white-space:nowrap;
+              opacity:0;
+              transition:opacity .2s;
+              z-index:8;
+              pointer-events:none;
+          }
+
+          .friend-speech.visible {
+              opacity:1;
+          }
+          EOF
+
+      - name: Add Android overlay service
+        shell: bash
+        run: |
+          JAVA=app/src/main/java/com/iwt/minifriend
+
+          cat > "$JAVA/SpriteAtlas.java" <<'EOF'
+          package com.iwt.minifriend;
+
+          import android.content.Context;
+          import android.graphics.*;
+          import org.json.*;
+          import java.io.*;
+          import java.util.HashMap;
+
+          final class SpriteAtlas {
+              private final Context context;
+              private final JSONObject atlas;
+
+              private final HashMap<String,Bitmap> images =
+                  new HashMap<>();
+
+              private final Paint paint =
+                  new Paint(Paint.ANTI_ALIAS_FLAG |
+                            Paint.FILTER_BITMAP_FLAG);
+
+              SpriteAtlas(Context context) {
+                  this.context=context;
+
+                  JSONObject result;
+
+                  try(InputStream in=context.getAssets()
+                          .open("atlas.json")){
+
+                      ByteArrayOutputStream out =
+                          new ByteArrayOutputStream();
+
+                      byte[] buf=new byte[8192];
+                      int n;
+
+                      while((n=in.read(buf))!=-1)
+                          out.write(buf,0,n);
+
+                      result=new JSONObject(
+                          out.toString("UTF-8"));
+
+                  }catch(Exception e){
+                      result=new JSONObject();
+                  }
+
+                  atlas=result;
+              }
+
+              private Bitmap image(String id){
+                  if(images.containsKey(id))
+                      return images.get(id);
+
+                  Bitmap bitmap=null;
+
+                  try{
+                      File file=new File(
+                          context.getFilesDir(),
+                          "sprites/"+id+".png");
+
+                      if(file.exists()){
+                          bitmap=BitmapFactory.decodeFile(
+                              file.getAbsolutePath());
+                      }else{
+                          try(InputStream in=context.getAssets()
+                                  .open("sprites/"+id+".png")){
+                              bitmap=BitmapFactory.decodeStream(in);
+                          }
+                      }
+                  }catch(Exception ignored){}
+
+                  if(bitmap!=null)images.put(id,bitmap);
+
+                  return bitmap;
+              }
+
+              void draw(
+                  Canvas canvas,String id,int row,int frame,
+                  float x,float y,float width,float height
+              ){
+                  try{
+                      Bitmap bitmap=image(id);
+                      JSONObject meta=atlas.getJSONObject(id);
+
+                      if(bitmap==null)return;
+
+                      if(bitmap.getWidth()!=meta.getInt("width") ||
+                         bitmap.getHeight()!=meta.getInt("height"))
+                          return;
+
+                      JSONArray rows=meta.getJSONArray("frames");
+
+                      row=Math.max(0,
+                          Math.min(rows.length()-1,row));
+
+                      JSONArray frames=rows.getJSONArray(row);
+
+                      int index=frame%frames.length();
+
+                      if(row==0){
+                          int phase=frame%42;
+
+                          int blink=id.equals("kuroko") ||
+                              id.equals("kaneki")?4:6;
+
+                          index=phase>=30&&phase<=31?blink:
+                              phase>=37&&phase<=39?1:0;
+                      }
+
+                      JSONArray f=frames.getJSONArray(
+                          index%frames.length());
+
+                      int sx=f.getInt(0);
+                      int sy=f.getInt(1);
+                      int sw=f.getInt(2);
+                      int sh=f.getInt(3);
+
+                      float ax=(float)f.getDouble(4);
+                      float ay=(float)f.getDouble(5);
+                      float ref=(float)meta.getDouble("ref");
+
+                      float scale=Math.min(
+                          height/ref,
+                          width/(ref*.9f)
+                      )*.95f;
+
+                      float dx=x+width/2-ax*scale;
+                      float dy=y+height-4-ay*scale;
+
+                      Rect source=new Rect(
+                          sx,sy,sx+sw,sy+sh);
+
+                      RectF dest=new RectF(
+                          dx,dy,dx+sw*scale,dy+sh*scale);
+
+                      canvas.drawBitmap(bitmap,source,dest,paint);
+
+                  }catch(Exception ignored){}
+              }
+          }
+          EOF
+
+          cat > "$JAVA/Personality.java" <<'EOF'
+          package com.iwt.minifriend;
+
+          import java.util.Random;
+
+          final class Personality {
+              static final String[] IDS={
+                  "kuroko","kagami","aomine","akashi","kaneki"
+              };
+
+              private static final int[][] ACTIONS={
+                  {0,0,0,0,3,7,7,-1},
+                  {0,3,4,4,4,-1,-1,-1},
+                  {0,0,0,0,0,8,8,-1},
+                  {0,0,3,8,8,7,-1,-1},
+                  {0,0,0,7,7,8,-1,3}
+              };
+
+              private static final String[][] PHRASES={
+                  {"Я рядом.","Привет.","Всё хорошо."},
+                  {"Погнали!","Не расслабляйся!","Ещё тренировку!"},
+                  {"Лень...","Потом.","Дай отдохнуть."},
+                  {"Всё под контролем.","Продолжай.","Отлично."},
+                  {"Я здесь.","Задумался.","Всё нормально."}
+              };
+
+              static int index(String id){
+                  for(int i=0;i<IDS.length;i++){
+                      if(IDS[i].equals(id))return i;
+                  }
+                  return 0;
+              }
+
+              static String valid(String id){
+                  return IDS[index(id)];
+              }
+
+              static int action(String id,Random random){
+                  int[] list=ACTIONS[index(id)];
+                  return list[random.nextInt(list.length)];
+              }
+
+              static String phrase(String id,Random random){
+                  String[] list=PHRASES[index(id)];
+                  return list[random.nextInt(list.length)];
+              }
+          }
+          EOF
+
+          cat > "$JAVA/OverlayController.java" <<'EOF'
+          package com.iwt.minifriend;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.provider.Settings;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+
+          final class OverlayController {
+              private final Activity activity;
+              private final WebView web;
+
+              private String pending;
+
+              OverlayController(Activity activity,WebView web){
+                  this.activity=activity;
+                  this.web=web;
+              }
+
+              @JavascriptInterface
+              public boolean running(){
+                  return OverlayService.running;
+              }
+
+              @JavascriptInterface
+              public void start(String id){
+                  activity.runOnUiThread(()->{
+                      String character=Personality.valid(id);
+
+                      if(!Settings.canDrawOverlays(activity)){
+                          pending=character;
+
+                          Intent permission=new Intent(
+                              Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                              Uri.parse("package:"+
+                                  activity.getPackageName())
+                          );
+
+                          activity.startActivity(permission);
+                      }else{
+                          launch(character);
+                      }
+                  });
+              }
+
+              private void launch(String id){
+                  Intent service=new Intent(
+                      activity,OverlayService.class);
+
+                  service.putExtra("character",id);
+
+                  activity.startForegroundService(service);
+
+                  if(Build.VERSION.SDK_INT>=33 &&
+                      activity.checkSelfPermission(
+                          "android.permission.POST_NOTIFICATIONS")
+                          !=PackageManager.PERMISSION_GRANTED){
+
+                      activity.requestPermissions(
+                          new String[]{
+                              "android.permission.POST_NOTIFICATIONS"
+                          },903
+                      );
+                  }
+              }
+
+              void resume(){
+                  if(pending!=null){
+                      String id=pending;
+                      pending=null;
+
+                      if(Settings.canDrawOverlays(activity))
+                          launch(id);
+                  }
+
+                  web.evaluateJavascript(
+                      "window.companionStatus && window.companionStatus()",
+                      null
+                  );
+              }
+
+              @JavascriptInterface
+              public void change(String id){
+                  activity.runOnUiThread(()->{
+                      if(!OverlayService.running)return;
+
+                      Intent intent=new Intent(
+                          activity,OverlayService.class);
+
+                      intent.putExtra(
+                          "character",Personality.valid(id));
+
+                      activity.startService(intent);
+                  });
+              }
+
+              @JavascriptInterface
+              public void stop(){
+                  activity.runOnUiThread(()->{
+                      pending=null;
+                      activity.stopService(
+                          new Intent(activity,OverlayService.class)
+                      );
+                  });
+              }
+          }
+          EOF
+
+          cat > "$JAVA/OverlayService.java" <<'EOF'
+          package com.iwt.minifriend;
+
+          import android.app.*;
+          import android.content.*;
+          import android.graphics.*;
+          import android.os.*;
+          import android.provider.Settings;
+          import android.util.DisplayMetrics;
+          import android.view.*;
+          import java.util.Random;
+
+          public class OverlayService extends Service {
+
+              static volatile boolean running=false;
+
+              private static final String CHANNEL="mini_friend_pet";
+              private static final String STOP="stop_friend";
+
+              private final Handler handler =
+                  new Handler(Looper.getMainLooper());
+
+              private final Random random=new Random();
+
+              private WindowManager manager;
+              private WindowManager.LayoutParams params;
+              private PetView pet;
+              private SpriteAtlas atlas;
+
+              private String character="kuroko";
+              private String speech="";
+
+              private long speechUntil;
+              private long nextAction;
+              private long actionStart;
+              private long previousTick;
+
+              private int row=0;
+              private int targetX;
+
+              private boolean walking=false;
+              private boolean dragging=false;
+
+              private float downX,downY;
+              private int initialX,initialY;
+              private boolean moved;
+
+              private int dp(float v){
+                  return Math.round(v*getResources()
+                      .getDisplayMetrics().density);
+              }
+
+              @Override
+              public IBinder onBind(Intent intent){
+                  return null;
+              }
+
+              @Override
+              public int onStartCommand(
+                  Intent intent,int flags,int startId
+              ){
+                  if(intent!=null && STOP.equals(intent.getAction())){
+                      stopSelf();
+                      return START_NOT_STICKY;
+                  }
+
+                  if(intent!=null &&
+                      intent.getStringExtra("character")!=null){
+                      character=Personality.valid(
+                          intent.getStringExtra("character"));
+                  }
+
+                  showNotification();
+
+                  if(!Settings.canDrawOverlays(this)){
+                      stopSelf();
+                      return START_NOT_STICKY;
+                  }
+
+                  if(pet==null){
+                      createPet();
+                  }else{
+                      walking=false;
+                      row=0;
+                      say();
+                      nextAction=SystemClock.uptimeMillis()+2000;
+                      pet.invalidate();
+                  }
+
+                  return START_NOT_STICKY;
+              }
+
+              private void showNotification(){
+
+                  NotificationManager nm=getSystemService(
+                      NotificationManager.class);
+
+                  NotificationChannel channel=
+                      new NotificationChannel(
+                          CHANNEL,
+                          "Экранный друг",
+                          NotificationManager.IMPORTANCE_LOW
+                      );
+
+                  nm.createNotificationChannel(channel);
+
+                  PendingIntent open=PendingIntent.getActivity(
+                      this,1,
+                      new Intent(this,MainActivity.class),
+                      PendingIntent.FLAG_IMMUTABLE |
+                      PendingIntent.FLAG_UPDATE_CURRENT
+                  );
+
+                  Intent stop=new Intent(
+                      this,OverlayService.class);
+
+                  stop.setAction(STOP);
+
+                  PendingIntent stopAction=PendingIntent.getService(
+                      this,2,stop,
+                      PendingIntent.FLAG_IMMUTABLE |
+                      PendingIntent.FLAG_UPDATE_CURRENT
+                  );
+
+                  Notification notification=
+                      new Notification.Builder(this,CHANNEL)
+                          .setSmallIcon(android.R.drawable.ic_menu_myplaces)
+                          .setContentTitle("Mini Friend")
+                          .setContentText("Твой друг на экране")
+                          .setContentIntent(open)
+                          .addAction(
+                              android.R.drawable.ic_menu_close_clear_cancel,
+                              "Остановить",stopAction)
+                          .setOngoing(true)
+                          .build();
+
+                  startForeground(501,notification);
+              }
+
+              private void createPet(){
+                  manager=(WindowManager)getSystemService(
+                      WINDOW_SERVICE);
+
+                  atlas=new SpriteAtlas(this);
+                  pet=new PetView();
+
+                  params=new WindowManager.LayoutParams(
+                      dp(140),dp(178),
+                      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
+                      WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                      PixelFormat.TRANSLUCENT
+                  );
+
+                  params.gravity=Gravity.TOP|Gravity.START;
+
+                  DisplayMetrics dm=new DisplayMetrics();
+                  manager.getDefaultDisplay().getMetrics(dm);
+
+                  params.x=Math.max(0,dm.widthPixels-dp(150));
+                  params.y=Math.max(0,dm.heightPixels-dp(270));
+
+                  pet.setOnTouchListener((v,e)->handleTouch(e));
+
+                  try{
+                      manager.addView(pet,params);
+                  }catch(Exception e){
+                      pet=null;
+                      stopSelf();
+                      return;
+                  }
+
+                  running=true;
+
+                  long now=SystemClock.uptimeMillis();
+                  previousTick=actionStart=now;
+                  nextAction=now+2000;
+
+                  say();
+
+                  handler.removeCallbacks(tick);
+                  handler.post(tick);
+              }
+
+              private int maxX(){
+                  DisplayMetrics dm=new DisplayMetrics();
+                  manager.getDefaultDisplay().getMetrics(dm);
+                  return Math.max(0,dm.widthPixels-params.width);
+              }
+
+              private int maxY(){
+                  DisplayMetrics dm=new DisplayMetrics();
+                  manager.getDefaultDisplay().getMetrics(dm);
+                  return Math.max(0,dm.heightPixels-params.height);
+              }
+
+              private void place(int x,int y){
+                  if(pet==null)return;
+
+                  params.x=Math.max(0,Math.min(maxX(),x));
+                  params.y=Math.max(0,Math.min(maxY(),y));
+
+                  try{
+                      manager.updateViewLayout(pet,params);
+                  }catch(Exception ignored){}
+              }
+
+              private void say(){
+                  speech=Personality.phrase(character,random);
+                  speechUntil=SystemClock.uptimeMillis()+2200;
+              }
+
+              private void decide(long now){
+                  int choice=Personality.action(
+                      character,random);
+
+                  actionStart=now;
+
+                  if(choice==-1){
+                      targetX=random.nextInt(maxX()+1);
+
+                      walking=Math.abs(targetX-params.x)>dp(12);
+
+                      row=walking?
+                          (targetX>params.x?1:2):0;
+
+                      if(!walking)nextAction=now+2000;
+
+                  }else{
+                      walking=false;
+                      row=choice;
+
+                      nextAction=now+
+                          (choice==0?2500+random.nextInt(3000):1500);
+
+                      if(random.nextInt(4)==0)say();
+                  }
+              }
+
+              private final Runnable tick=new Runnable(){
+                  @Override
+                  public void run(){
+                      if(pet==null)return;
+
+                      long now=SystemClock.uptimeMillis();
+
+                      float dt=Math.min(.12f,
+                          (now-previousTick)/1000f);
+
+                      previousTick=now;
+
+                      if(!dragging){
+                          if(walking){
+                              int remaining=targetX-params.x;
+
+                              int step=Math.max(1,
+                                  Math.round(dp(95)*dt));
+
+                              if(Math.abs(remaining)<=step){
+                                  place(targetX,params.y);
+
+                                  walking=false;
+                                  row=0;
+                                  actionStart=now;
+                                  nextAction=now+1800;
+                              }else{
+                                  place(
+                                      params.x+
+                                          (remaining>0?step:-step),
+                                      params.y);
+                              }
+
+                          }else if(now>=nextAction){
+                              decide(now);
+                          }
+                      }
+
+                      pet.invalidate();
+                      handler.postDelayed(this,85);
+                  }
+              };
+
+              private boolean handleTouch(MotionEvent event){
+                  switch(event.getActionMasked()){
+
+                      case MotionEvent.ACTION_DOWN:
+                          dragging=true;
+                          moved=false;
+                          walking=false;
+                          row=0;
+
+                          downX=event.getRawX();
+                          downY=event.getRawY();
+
+                          initialX=params.x;
+                          initialY=params.y;
+                          return true;
+
+                      case MotionEvent.ACTION_MOVE:
+                          float dx=event.getRawX()-downX;
+                          float dy=event.getRawY()-downY;
+
+                          if(Math.abs(dx)+Math.abs(dy)>dp(7))
+                              moved=true;
+
+                          if(moved){
+                              place(initialX+(int)dx,
+                                  initialY+(int)dy);
+                          }
+
+                          return true;
+
+                      case MotionEvent.ACTION_UP:
+                      case MotionEvent.ACTION_CANCEL:
+                          dragging=false;
+
+                          long now=SystemClock.uptimeMillis();
+                          actionStart=now;
+
+                          row=moved?0:3;
+                          nextAction=now+(moved?2000:1000);
+
+                          if(!moved)say();
+
+                          return true;
+                  }
+
+                  return true;
+              }
+
+              private final class PetView extends View {
+                  private final Paint paint=
+                      new Paint(Paint.ANTI_ALIAS_FLAG);
+
+                  PetView(){
+                      super(OverlayService.this);
+                  }
+
+                  @Override
+                  protected void onDraw(Canvas canvas){
+                      super.onDraw(canvas);
+
+                      long now=SystemClock.uptimeMillis();
+
+                      int frame=(int)((now-actionStart)/120);
+
+                      atlas.draw(
+                          canvas,character,row,frame,
+                          0,dp(22),
+                          getWidth(),
+                          getHeight()-dp(22)
+                      );
+
+                      if(now<speechUntil){
+                          paint.setColor(0xe6222731);
+                          paint.setTextSize(dp(11));
+                          paint.setTypeface(Typeface.DEFAULT_BOLD);
+
+                          float width=Math.min(
+                              getWidth()-dp(8),
+                              paint.measureText(speech)+dp(16)
+                          );
+
+                          float left=(getWidth()-width)/2;
+
+                          canvas.drawRoundRect(
+                              left,dp(2),left+width,dp(24),
+                              dp(10),dp(10),paint
+                          );
+
+                          paint.setColor(Color.WHITE);
+                          paint.setTextAlign(Paint.Align.CENTER);
+
+                          canvas.drawText(
+                              speech,getWidth()/2f,dp(17),paint
+                          );
+                      }
+                  }
+              }
+
+              @Override
+              public void onDestroy(){
+                  running=false;
+
+                  handler.removeCallbacksAndMessages(null);
+
+                  if(pet!=null&&manager!=null){
+                      try{
+                          manager.removeView(pet);
+                      }catch(Exception ignored){}
+                  }
+
+                  pet=null;
+
+                  stopForeground(STOP_FOREGROUND_REMOVE);
+
+                  super.onDestroy();
+              }
+          }
+          EOF
+
+      - name: Integrate new modules
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          java = Path("app/src/main/java/com/iwt/minifriend")
+
+          main = java/"MainActivity.java"
+          s = main.read_text(encoding="utf-8")
+
+          s = s.replace(
+              "private SpriteBridge bridge;",
+              "private SpriteBridge bridge;\n"
+              "    private OverlayController companion;"
+          )
+
+          s = s.replace(
+              'web.addJavascriptInterface(bridge, "NativeArt");',
+              'web.addJavascriptInterface(bridge, "NativeArt");\n'
+              '        companion=new OverlayController(this,web);\n'
+              '        web.addJavascriptInterface(companion,"Companion");'
+          )
+
+          pos=s.rfind("}")
+
+          s=s[:pos]+"""
+              @Override
+              protected void onResume(){
+                  super.onResume();
+                  if(companion!=null)companion.resume();
+              }
+          """+s[pos:]
+
+          main.write_text(s,encoding="utf-8")
+
+          manifest=Path("app/src/main/AndroidManifest.xml")
+          s=manifest.read_text(encoding="utf-8")
+
+          permissions="""
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+          """
+
+          s=s.replace(
+              "<application",
+              permissions+"<application",1
+          )
+
+          service="""
+              <service
+                  android:name=".OverlayService"
+                  android:exported="false"
+                  android:foregroundServiceType="specialUse">
+                  <property
+                      android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                      android:value="User enabled animated screen companion"/>
+              </service>
+          """
+
+          s=s.replace("</application>",service+"</application>")
+          manifest.write_text(s,encoding="utf-8")
+
+          index=Path("app/src/main/assets/index.html")
+          s=index.read_text(encoding="utf-8")
+
+          s=s.replace(
+              "</head>",
+              '<link rel="stylesheet" href="css/companion.css">\n</head>'
+          )
+
+          s=s.replace(
+              '<script src="js/sprites.js"></script>',
+              '<script src="js/sprites.js"></script>\n'
+              '<script src="js/atlas-data.js"></script>\n'
+              '<script src="js/atlas-render.js"></script>'
+          )
+
+          s=s.replace(
+              '<script src="js/app.js"></script>',
+              '<script src="js/personality.js"></script>\n'
+              '<script src="js/room-ai.js"></script>\n'
+              '<script src="js/companion-ui.js"></script>\n'
+              '<script src="js/app.js"></script>'
+          )
+
+          index.write_text(s,encoding="utf-8")
+
+          gradle=Path("app/build.gradle")
+          s=gradle.read_text(encoding="utf-8")
+
+          s=s.replace("versionCode 4","versionCode 5")
+          s=s.replace(
+              "versionName '4.0-alpha'",
+              "versionName '5.0-alpha'"
+          )
+
+          gradle.write_text(s,encoding="utf-8")
+
+          settings=Path("app/src/main/assets/js/ui/settings.js")
+          s=settings.read_text(encoding="utf-8")
+          s=s.replace("4.0 Alpha","5.0 Alpha")
+          settings.write_text(s,encoding="utf-8")
+          PY
+
+      - name: Test game logic
+        run: node tests/model.test.js
+
+      - name: Build Mini Friend v5
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Prepare files
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Mini-Friend-v5.apk
+
+          zip -qr Mini-Friend-v5-Source.zip \
+            settings.gradle build.gradle gradle.properties \
+            app/build.gradle app/src tools tests
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mini-Friend-v5-APK
+          path: Mini-Friend-v5.apk
+
+      - name: Upload source files
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mini-Friend-v5-Source
+          path: Mini-Friend-v5-Source.zip
