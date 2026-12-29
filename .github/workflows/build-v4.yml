@@ -1,0 +1,2170 @@
+
+name: Build Mini Friend v4
+
+on:
+  push:
+    branches: [game-v4]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Generate Mini Friend project
+        shell: bash
+        run: |
+          set -e
+          mkdir -p app/src/main/java/com/iwt/minifriend
+          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/assets/css
+          mkdir -p app/src/main/assets/js/games
+          mkdir -p app/src/main/assets/js/ui
+          mkdir -p app/src/main/assets/sprites
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "MiniFriend"
+          include ':app'
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.7.3' apply false
+          }
+          EOF
+
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=false
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.iwt.minifriend'
+              compileSdk 35
+
+              defaultConfig {
+                  applicationId 'com.iwt.minifriend.v4'
+                  minSdk 26
+                  targetSdk 34
+                  versionCode 4
+                  versionName '4.0-alpha'
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:label="Mini Friend"
+                  android:allowBackup="false"
+                  android:theme="@style/AppTheme"
+                  android:supportsRtl="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/res/values/styles.xml <<'EOF'
+          <resources>
+              <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+                  <item name="android:fontFamily">sans</item>
+                  <item name="android:windowBackground">#181B22</item>
+                  <item name="android:statusBarColor">#181B22</item>
+                  <item name="android:navigationBarColor">#181B22</item>
+                  <item name="android:colorAccent">#EFC17B</item>
+              </style>
+          </resources>
+          EOF
+
+          cat > app/src/main/java/com/iwt/minifriend/MainActivity.java <<'EOF'
+          package com.iwt.minifriend;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.webkit.*;
+          import java.io.*;
+          import java.util.Collections;
+
+          public class MainActivity extends Activity {
+              private WebView web;
+              private SpriteBridge bridge;
+
+              @Override
+              public void onCreate(Bundle state) {
+                  super.onCreate(state);
+
+                  web = new WebView(this);
+                  setContentView(web);
+
+                  WebSettings settings = web.getSettings();
+                  settings.setJavaScriptEnabled(true);
+                  settings.setDomStorageEnabled(true);
+                  settings.setAllowFileAccess(false);
+                  settings.setAllowContentAccess(false);
+
+                  bridge = new SpriteBridge(this, web);
+                  web.addJavascriptInterface(bridge, "NativeArt");
+                  web.setWebChromeClient(new WebChromeClient());
+
+                  web.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(
+                              WebView view, WebResourceRequest request) {
+                          return !"mini-friend.local".equals(
+                              request.getUrl().getHost());
+                      }
+
+                      @Override
+                      public WebResourceResponse shouldInterceptRequest(
+                              WebView view, WebResourceRequest request) {
+
+                          Uri uri = request.getUrl();
+
+                          if (!"mini-friend.local".equals(uri.getHost())) {
+                              return missing();
+                          }
+
+                          String path = uri.getPath();
+                          if (path == null || path.contains("..")) {
+                              return missing();
+                          }
+
+                          path = path.replaceFirst("^/", "");
+
+                          try {
+                              InputStream stream;
+
+                              if (path.startsWith("sprites/")) {
+                                  File file = new File(
+                                      getFilesDir(), path);
+                                  stream = file.exists()
+                                      ? new FileInputStream(file)
+                                      : getAssets().open(path);
+                              } else {
+                                  stream = getAssets().open(path);
+                              }
+
+                              return new WebResourceResponse(
+                                  mime(path),
+                                  path.endsWith(".png") ? null : "UTF-8",
+                                  200, "OK",
+                                  Collections.singletonMap(
+                                      "Cache-Control", "no-store"),
+                                  stream
+                              );
+
+                          } catch (Exception e) {
+                              return missing();
+                          }
+                      }
+                  });
+
+                  web.loadUrl("https://mini-friend.local/index.html");
+              }
+
+              private String mime(String path) {
+                  if (path.endsWith(".html")) return "text/html";
+                  if (path.endsWith(".css")) return "text/css";
+                  if (path.endsWith(".js")) return "application/javascript";
+                  if (path.endsWith(".png")) return "image/png";
+                  return "text/plain";
+              }
+
+              private WebResourceResponse missing() {
+                  return new WebResourceResponse(
+                      "text/plain", "UTF-8", 404, "Not Found",
+                      Collections.emptyMap(),
+                      new ByteArrayInputStream(new byte[0])
+                  );
+              }
+
+              @Override
+              protected void onActivityResult(
+                      int request, int result, Intent data) {
+                  super.onActivityResult(request, result, data);
+
+                  if (request == SpriteBridge.PICK
+                          && result == RESULT_OK
+                          && data != null
+                          && data.getData() != null) {
+                      bridge.importSprite(data.getData());
+                  }
+              }
+
+              @Override
+              public void onBackPressed() {
+                  web.evaluateJavascript(
+                      "window.goBack ? window.goBack() : false",
+                      result -> {
+                          if ("false".equals(result)) finish();
+                      }
+                  );
+              }
+
+              @Override
+              protected void onDestroy() {
+                  web.destroy();
+                  super.onDestroy();
+              }
+          }
+          EOF
+
+          cat > app/src/main/java/com/iwt/minifriend/SpriteBridge.java <<'EOF'
+          package com.iwt.minifriend;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.graphics.BitmapFactory;
+          import android.net.Uri;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+          import java.io.*;
+          import java.util.Arrays;
+          import org.json.JSONObject;
+
+          public class SpriteBridge {
+              public static final int PICK = 501;
+
+              private final Activity activity;
+              private final WebView web;
+              private String pending;
+
+              public SpriteBridge(Activity activity, WebView web) {
+                  this.activity = activity;
+                  this.web = web;
+              }
+
+              @JavascriptInterface
+              public void pick(String id) {
+                  if (!Arrays.asList(
+                      "kuroko","kagami","aomine","akashi",
+                      "kaneki","splash","logo").contains(id)) return;
+
+                  activity.runOnUiThread(() -> {
+                      pending = id;
+
+                      Intent intent = new Intent(
+                          Intent.ACTION_OPEN_DOCUMENT);
+                      intent.setType("image/png");
+                      intent.addCategory(Intent.CATEGORY_OPENABLE);
+                      activity.startActivityForResult(intent, PICK);
+                  });
+              }
+
+              public void importSprite(Uri uri) {
+                  String id = pending;
+                  if (id == null) return;
+
+                  pending = null;
+
+                  new Thread(() -> {
+                      boolean success = false;
+
+                      File directory = new File(
+                          activity.getFilesDir(), "sprites");
+                      directory.mkdirs();
+
+                      File temp = new File(directory, id + ".tmp");
+                      File output = new File(directory, id + ".png");
+
+                      try (
+                          InputStream in = activity.getContentResolver()
+                              .openInputStream(uri);
+                          FileOutputStream out = new FileOutputStream(temp)
+                      ) {
+                          byte[] buffer = new byte[8192];
+                          long total = 0;
+                          int read;
+
+                          while ((read = in.read(buffer)) != -1) {
+                              total += read;
+                              if (total > 25000000L)
+                                  throw new IOException("Image too large");
+                              out.write(buffer, 0, read);
+                          }
+
+                          out.flush();
+
+                          BitmapFactory.Options options =
+                              new BitmapFactory.Options();
+                          options.inJustDecodeBounds = true;
+
+                          BitmapFactory.decodeFile(
+                              temp.getAbsolutePath(), options);
+
+                          if (options.outWidth < 1 ||
+                              options.outHeight < 1) {
+                              throw new IOException("Invalid image");
+                          }
+
+                          if (output.exists() && !output.delete())
+                              throw new IOException("Cannot replace image");
+
+                          success = temp.renameTo(output);
+
+                      } catch (Exception ignored) {
+                          temp.delete();
+                      }
+
+                      final boolean ok = success;
+
+                      activity.runOnUiThread(() ->
+                          web.evaluateJavascript(
+                              "window.assetImported(" +
+                              JSONObject.quote(id) + "," + ok + ")",
+                              null
+                          )
+                      );
+                  }).start();
+              }
+          }
+          EOF
+
+          cat > app/src/main/assets/index.html <<'EOF'
+          <!DOCTYPE html>
+          <html lang="ru">
+          <head>
+              <meta charset="UTF-8">
+              <meta name="viewport"
+                    content="width=device-width, initial-scale=1">
+              <title>Mini Friend</title>
+              <link rel="stylesheet" href="css/base.css">
+              <link rel="stylesheet" href="css/room.css">
+              <link rel="stylesheet" href="css/games.css">
+          </head>
+          <body>
+              <header>
+                  <div>
+                      <div class="brand">mini<span>friend.</span></div>
+                      <small>DOXY GAMES</small>
+                  </div>
+                  <div id="wallet">0 FC</div>
+              </header>
+
+              <main id="content"></main>
+              <nav id="navigation"></nav>
+
+              <div id="toast"></div>
+              <div id="splash" class="hidden"></div>
+
+              <script src="js/data.js"></script>
+              <script src="js/model.js"></script>
+              <script src="js/sprites.js"></script>
+              <script src="js/ui/room.js"></script>
+              <script src="js/ui/collection.js"></script>
+              <script src="js/ui/shop.js"></script>
+              <script src="js/ui/settings.js"></script>
+              <script src="js/games/base.js"></script>
+              <script src="js/games/shots.js"></script>
+              <script src="js/games/dribble.js"></script>
+              <script src="js/games/passes.js"></script>
+              <script src="js/app.js"></script>
+          </body>
+          </html>
+          EOF
+
+          cat > app/src/main/assets/css/base.css <<'EOF'
+          :root {
+              --bg: #181b22;
+              --panel: #232831;
+              --line: #343a44;
+              --accent: #efc17b;
+              --muted: #9da5b3;
+              --green: #88d3ae;
+          }
+
+          * {
+              box-sizing: border-box;
+              -webkit-tap-highlight-color: transparent;
+          }
+
+          html, body {
+              margin: 0;
+              height: 100%;
+              color: #f5f5f5;
+              font-family: system-ui, sans-serif;
+              background: var(--bg);
+          }
+
+          body {
+              display: flex;
+              flex-direction: column;
+          }
+
+          header {
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              padding: 18px;
+              border-bottom: 1px solid var(--line);
+          }
+
+          .brand {
+              font-size: 25px;
+              font-weight: 900;
+              letter-spacing: -1.5px;
+              line-height: 1;
+          }
+
+          .brand span { color: var(--accent); }
+
+          small, .muted { color: var(--muted); }
+
+          small {
+              font-size: 10px;
+              letter-spacing: 1px;
+          }
+
+          #wallet {
+              color: var(--accent);
+              background: #3a3024;
+              border-radius: 30px;
+              padding: 12px 17px;
+              font-weight: 800;
+          }
+
+          main {
+              flex: 1;
+              min-height: 0;
+              overflow-y: auto;
+              padding: 16px;
+          }
+
+          nav {
+              display: flex;
+              background: #20242c;
+              border-top: 1px solid var(--line);
+              padding: 6px 3px;
+          }
+
+          nav button {
+              flex: 1;
+              background: transparent;
+              color: var(--muted);
+              padding: 8px 0;
+              font-size: 10px;
+          }
+
+          nav b {
+              display: block;
+              font-size: 23px;
+              margin-bottom: 4px;
+          }
+
+          nav .active {
+              color: var(--accent);
+              background: #383129;
+          }
+
+          button {
+              border: 0;
+              border-radius: 11px;
+              min-height: 43px;
+              padding: 12px 15px;
+              background: #363d49;
+              color: white;
+              font-weight: 650;
+              cursor: pointer;
+          }
+
+          button:active { transform: scale(.97); }
+          button:disabled { opacity: .4; }
+
+          .primary {
+              background: var(--accent);
+              color: #282018;
+          }
+
+          .wide { width: 100%; }
+
+          .card {
+              margin: 12px 0;
+              padding: 15px;
+              border: 1px solid var(--line);
+              border-radius: 19px;
+              background: var(--panel);
+          }
+
+          .row {
+              display: flex;
+              align-items: center;
+              gap: 12px;
+          }
+
+          .between { justify-content: space-between; }
+          .grow { flex: 1; min-width: 0; }
+
+          h1, h2, h3, p { margin: 0; }
+          h1 { font-size: 25px; }
+          h2 { font-size: 19px; }
+          h3 { font-size: 15px; }
+          p { font-size: 13px; margin: 6px 0; }
+
+          .grid {
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 12px;
+          }
+
+          .grid .card { margin: 0; }
+
+          .coin { color: var(--accent); font-weight: 800; }
+
+          .bar {
+              height: 7px;
+              background: #39414c;
+              border-radius: 10px;
+              overflow: hidden;
+          }
+
+          .bar i {
+              display: block;
+              height: 100%;
+              background: var(--accent);
+              border-radius: 10px;
+          }
+
+          .stat {
+              display: grid;
+              grid-template-columns: 70px 1fr 28px;
+              align-items: center;
+              gap: 7px;
+              font-size: 11px;
+              margin: 8px 0;
+          }
+
+          .portrait {
+              width: 72px;
+              height: 100px;
+              background: #303846;
+              border-radius: 13px;
+              flex-shrink: 0;
+          }
+
+          .portrait canvas {
+              width: 100%;
+              height: 100%;
+          }
+
+          .locked { opacity: .7; }
+
+          #toast {
+              position: fixed;
+              left: 16px;
+              right: 16px;
+              bottom: 80px;
+              display: none;
+              padding: 14px;
+              background: #385344;
+              color: white;
+              border-radius: 12px;
+              z-index: 20;
+              text-align: center;
+          }
+
+          #splash {
+              position: fixed;
+              inset: 0;
+              z-index: 50;
+              display: grid;
+              place-items: center;
+              background: black;
+          }
+
+          #splash canvas { width: min(90%, 450px); }
+          #splash.hidden { display: none; }
+
+          .asset {
+              border-bottom: 1px solid var(--line);
+              padding: 11px 0;
+          }
+
+          .asset:last-child { border: 0; }
+          .good { color: var(--green); }
+          EOF
+
+          cat > app/src/main/assets/css/room.css <<'EOF'
+          .room {
+              position: relative;
+              height: 340px;
+              overflow: hidden;
+              border-radius: 22px;
+              border: 1px solid #48505c;
+              background: #55595f;
+              margin: 15px 0;
+          }
+
+          .wall {
+              position: absolute;
+              inset: 0 0 29%;
+              background: linear-gradient(110deg,
+                  #555b61, #80858a, #51575d);
+          }
+
+          .wall::after {
+              content: "";
+              position: absolute;
+              inset: 0;
+              background: radial-gradient(
+                  ellipse at 50% 0%, #fff3, transparent 70%);
+          }
+
+          .floor {
+              position: absolute;
+              bottom: 0;
+              width: 100%;
+              height: 29%;
+              border-top: 6px solid #3b4146;
+              background: repeating-linear-gradient(
+                  100deg, #555a60 0 2px, #696e73 3px 44px);
+          }
+
+          .room[data-level="1"] .wall {
+              background: linear-gradient(110deg,#99998e,#c0bdb0,#898b82);
+          }
+
+          .room[data-level="2"] .wall {
+              background: linear-gradient(110deg,#b6a48c,#e2d7b8,#c5b29b);
+          }
+
+          .room[data-level="3"] .wall {
+              background: linear-gradient(110deg,#637c86,#aac4c7,#718e96);
+          }
+
+          .room[data-level="4"] .wall {
+              background: linear-gradient(110deg,#728097,#c0c6d6,#8295ac);
+          }
+
+          .room:not([data-level="0"]) .floor {
+              background: repeating-linear-gradient(
+                  100deg,#987351 0 2px,#bc9871 3px 45px);
+          }
+
+          .room-label {
+              position: absolute;
+              top: 12px;
+              left: 12px;
+              background: #1d222bc9;
+              padding: 8px 12px;
+              border-radius: 10px;
+              z-index: 4;
+              font-size: 11px;
+          }
+
+          .friend {
+              position: absolute;
+              width: 145px;
+              height: 190px;
+              bottom: 23px;
+              left: 50%;
+              transform: translateX(-50%);
+              transition: left .85s linear;
+              z-index: 5;
+          }
+
+          .friend canvas { width: 100%; height: 100%; }
+
+          .friend::before {
+              content: "";
+              background: #0004;
+              border-radius: 50%;
+              position: absolute;
+              bottom: 5px;
+              left: 25px;
+              width: 95px;
+              height: 12px;
+              filter: blur(4px);
+              z-index: -1;
+          }
+
+          .room-window {
+              position: absolute;
+              width: 100px;
+              height: 110px;
+              top: 35px;
+              left: 22px;
+              border: 7px solid #906d52;
+              background: linear-gradient(#85b6d6,#f3e5b4);
+              box-shadow: 5px 5px 10px #0003;
+          }
+
+          .room-window::before {
+              content: "";
+              position: absolute;
+              left: calc(50% - 3px);
+              width: 6px;
+              height: 100%;
+              background: #906d52;
+          }
+
+          .furniture {
+              position: absolute;
+              pointer-events: none;
+              z-index: 2;
+          }
+
+          .rug {
+              width: 160px;
+              height: 45px;
+              bottom: 8px;
+              left: calc(50% - 80px);
+              border-radius: 10px;
+              background: #a66c64;
+              border: 4px double #f1b6a0;
+              transform: skewX(-15deg);
+          }
+
+          .plant {
+              bottom: 35px;
+              left: 12px;
+              font-size: 56px;
+          }
+
+          .poster {
+              width: 55px;
+              height: 72px;
+              right: 24px;
+              top: 51px;
+              border: 6px solid #d5c9b3;
+              background: radial-gradient(
+                  circle,#e4ad55 0 30%,#2b3546 32%);
+          }
+
+          .bed {
+              width: 110px;
+              height: 70px;
+              bottom: 38px;
+              right: 12px;
+              background: #8496ac;
+              border: 6px solid #634a37;
+              border-radius: 8px;
+          }
+
+          .bed::before {
+              content: "";
+              position: absolute;
+              width: 35px;
+              height: 25px;
+              border-radius: 6px;
+              background: #e8dfd2;
+              left: 4px;
+              top: 4px;
+          }
+
+          .desk {
+              width: 90px;
+              height: 54px;
+              left: 12px;
+              bottom: 38px;
+              border-top: 9px solid #98694a;
+              border-left: 6px solid #5b4534;
+              border-right: 6px solid #5b4534;
+          }
+
+          .lamp {
+              right: 16px;
+              bottom: 52px;
+              font-size: 58px;
+          }
+          EOF
+
+          cat > app/src/main/assets/css/games.css <<'EOF'
+          .court {
+              width: 100%;
+              display: block;
+              border-radius: 18px;
+              background: #c49363;
+              margin: 15px 0;
+              touch-action: manipulation;
+          }
+
+          .game-controls {
+              display: flex;
+              gap: 10px;
+              margin: 12px 0;
+          }
+
+          .game-controls button { flex: 1; }
+
+          .meter {
+              height: 26px;
+              position: relative;
+              border-radius: 8px;
+              background: #3d4653;
+              overflow: hidden;
+          }
+
+          .zone {
+              position: absolute;
+              height: 100%;
+              background: #79cc9a;
+          }
+
+          .needle {
+              position: absolute;
+              height: 100%;
+              width: 4px;
+              background: white;
+          }
+
+          .reward {
+              text-align: center;
+              padding: 30px 12px;
+              background: radial-gradient(
+                  ellipse at top,#51402a,#232831 65%);
+          }
+
+          .big {
+              font-size: 40px;
+              font-weight: 900;
+              color: var(--accent);
+              margin: 10px 0;
+          }
+          EOF
+
+          cat > app/src/main/assets/js/data.js <<'EOF'
+          const D = {
+              characters: [
+                  {
+                      id:"kuroko",name:"Куроко",number:"11",
+                      base:[1,0,10],color:"#8ec5ef"
+                  },
+                  {
+                      id:"kagami",name:"Кагами",number:"10",
+                      base:[6,6,4],color:"#e58a82"
+                  },
+                  {
+                      id:"aomine",name:"Аомине",number:"5",
+                      base:[6,8,4],color:"#8ba2ed"
+                  },
+                  {
+                      id:"akashi",name:"Акаши",number:"4",
+                      base:[8,8,8],color:"#ef8197"
+                  },
+                  {
+                      id:"kaneki",name:"Канэки",number:"K",
+                      base:[5,5,5],color:"#d4d7e3",price:200
+                  }
+              ],
+
+              rooms:[
+                  ["Без ремонта",0],
+                  ["Черновой ремонт",40],
+                  ["Уютная комната",90],
+                  ["Современная комната",160],
+                  ["Комната мечты",260]
+              ],
+
+              items:[
+                  ["rug","Ковёр",20,"▰"],
+                  ["plant","Растение",25,"🪴"],
+                  ["poster","Постер",30,"▣"],
+                  ["lamp","Торшер",45,"💡"],
+                  ["desk","Стол",55,"▤"],
+                  ["bed","Кровать",75,"🛏"]
+              ],
+
+              modes:[
+                  ["shots","Броски в кольцо",8,"🏀"],
+                  ["dribble","Дриблинг",10,"↔"],
+                  ["passes","Пасы",8,"⇢"]
+              ],
+
+              statNames:["Броски","Дриблинг","Пасы"],
+
+              rules:[
+                  "Стартовый персонаж",
+                  "8 точных бросков",
+                  "Кагами + 16 обводок",
+                  "Аомине + 15 бросков, 20 обводок и 24 паса",
+                  "200 FC"
+              ]
+          };
+
+          if (typeof module !== "undefined") module.exports = D;
+          EOF
+
+          cat > app/src/main/assets/js/model.js <<'EOF'
+          function fresh(D) {
+              return {
+                  coins:0,
+                  active:0,
+                  unlocked:[0],
+                  room:0,
+                  owned:[],
+                  placed:[],
+                  games:0,
+                  totals:[0,0,0],
+                  stats:D.characters.map(c=>c.base.slice()),
+                  xp:D.characters.map(()=>[0,0,0])
+              };
+          }
+
+          function finish(D,s,mode,score) {
+              const cap=D.modes[mode][2];
+              const n=Math.max(0,Math.min(cap,Math.floor(score||0)));
+              const a=s.active;
+              const before=s.stats[a][mode];
+              const reward=2+3*n;
+
+              s.coins+=reward;
+              s.games++;
+              s.totals[mode]+=n;
+
+              if(s.stats[a][mode]<10){
+                  s.xp[a][mode]+=n;
+
+                  while(s.xp[a][mode]>=5 && s.stats[a][mode]<10){
+                      s.stats[a][mode]++;
+                      s.xp[a][mode]-=5;
+                  }
+
+                  if(s.stats[a][mode]===10)
+                      s.xp[a][mode]=0;
+              }
+
+              const rules=[
+                  s.totals[0]>=8,
+                  s.totals[1]>=16,
+                  s.totals[0]>=15 &&
+                  s.totals[1]>=20 &&
+                  s.totals[2]>=24
+              ];
+
+              const newSkins=[];
+
+              rules.forEach((v,i)=>{
+                  if(v && s.unlocked.includes(i) &&
+                      !s.unlocked.includes(i+1)){
+                      s.unlocked.push(i+1);
+                      newSkins.push(i+1);
+                  }
+              });
+
+              return {
+                  reward,score:n,cap,before,
+                  after:s.stats[a][mode],
+                  mode,newSkins
+              };
+          }
+
+          function purchase(s,price){
+              if(s.coins<price)return false;
+              s.coins-=price;
+              return true;
+          }
+
+          function loadState(D){
+              try{
+                  const old=JSON.parse(
+                      localStorage.getItem("mf-v4")||"null");
+                  if(old && old.unlocked &&
+                      old.unlocked.includes(0))return old;
+              }catch(e){}
+              return fresh(D);
+          }
+
+          function saveState(s){
+              localStorage.setItem("mf-v4",JSON.stringify(s));
+          }
+
+          if(typeof module!=="undefined"){
+              module.exports={fresh,finish,purchase};
+          }
+          EOF
+
+          cat > app/src/main/assets/js/sprites.js <<'EOF'
+          const assets = {};
+          const assetKeys = [
+              ...D.characters.map(c=>c.id),"splash","logo"
+          ];
+
+          function loadAsset(id){
+              return new Promise(resolve=>{
+                  const image=new Image();
+
+                  image.onload=()=>{
+                      assets[id]=image;
+                      resolve(true);
+                  };
+
+                  image.onerror=()=>resolve(false);
+                  image.src="sprites/"+id+".png?t="+Date.now();
+              });
+          }
+
+          function drawSprite(ctx,id,row,frame,x,y,w,h){
+              ctx.save();
+
+              const image=assets[id];
+
+              if(image){
+                  const bounds=[
+                      0,.102,.197,.292,.386,.485,
+                      .578,.664,.75,.832,.919,1
+                  ];
+                  const counts=[7,8,8,4,5,8,6,6,6,8,8];
+
+                  row=Math.max(0,Math.min(10,row));
+                  frame=frame%counts[row];
+
+                  const sw=image.width/8;
+                  const sh=image.height*
+                      (bounds[row+1]-bounds[row]);
+
+                  const sx=frame*sw;
+                  const sy=bounds[row]*image.height;
+
+                  const scale=Math.min(w/sw,h/sh);
+                  const dw=sw*scale;
+                  const dh=sh*scale;
+
+                  ctx.drawImage(image,sx,sy,sw,sh,
+                      x+(w-dw)/2,y+h-dh,dw,dh);
+
+              }else{
+                  const c=D.characters.find(a=>a.id===id);
+
+                  if(c){
+                      ctx.fillStyle="#313b4b";
+                      ctx.fillRect(x+w*.16,y+h*.12,w*.68,h*.76);
+
+                      ctx.textAlign="center";
+                      ctx.fillStyle=c.color;
+                      ctx.font="bold "+Math.floor(w*.32)+"px sans-serif";
+                      ctx.fillText(c.number,x+w/2,y+h*.49);
+
+                      ctx.fillStyle="#bcc5d4";
+                      ctx.font="11px sans-serif";
+                      ctx.fillText(c.name,x+w/2,y+h*.65);
+                  }
+              }
+
+              ctx.restore();
+          }
+
+          function portrait(index){
+              const c=D.characters[index];
+
+              return '<div class="portrait">'+
+                  '<canvas width="144" height="200" '+
+                  'data-sprite="'+c.id+'" data-static="1"></canvas>'+
+                  '</div>';
+          }
+
+          let spriteFrame=0;
+
+          function animateSprites(){
+              spriteFrame++;
+
+              document.querySelectorAll("canvas[data-sprite]")
+                  .forEach(canvas=>{
+                      const ctx=canvas.getContext("2d");
+                      ctx.clearRect(0,0,canvas.width,canvas.height);
+
+                      drawSprite(
+                          ctx,
+                          canvas.dataset.sprite,
+                          Number(canvas.dataset.row||0),
+                          canvas.dataset.static?0:spriteFrame,
+                          0,0,canvas.width,canvas.height
+                      );
+                  });
+          }
+
+          setInterval(animateSprites,120);
+
+          let splashTimer;
+
+          function showSplash(){
+              clearInterval(splashTimer);
+              const host=document.getElementById("splash");
+              host.classList.remove("hidden");
+              host.innerHTML='<canvas width="480" height="480"></canvas>';
+
+              const canvas=host.querySelector("canvas");
+              const ctx=canvas.getContext("2d");
+              let frame=0;
+
+              function tick(){
+                  if(frame>=16){
+                      clearInterval(splashTimer);
+                      host.classList.add("hidden");
+                      return;
+                  }
+
+                  ctx.fillStyle="#000";
+                  ctx.fillRect(0,0,480,480);
+
+                  if(assets.splash){
+                      const im=assets.splash;
+                      const w=im.width/4;
+                      const h=im.height/4;
+
+                      ctx.drawImage(im,
+                          (frame%4)*w,
+                          Math.floor(frame/4)*h,
+                          w,h,0,0,480,480);
+
+                  }else if(assets.logo){
+                      ctx.drawImage(assets.logo,0,0,480,480);
+                  }else{
+                      ctx.fillStyle="white";
+                      ctx.textAlign="center";
+                      ctx.font="900 125px sans-serif";
+                      ctx.fillText("DG",240,245);
+                      ctx.font="bold 35px sans-serif";
+                      ctx.fillText("DOXY GAMES",240,310);
+                  }
+
+                  frame++;
+              }
+
+              tick();
+              splashTimer=setInterval(tick,120);
+
+              host.onclick=()=>{
+                  clearInterval(splashTimer);
+                  host.classList.add("hidden");
+              };
+          }
+          EOF
+
+          cat > app/src/main/assets/js/ui/room.js <<'EOF'
+          let friendX=50;
+          let walkTimer;
+
+          function roomView(s){
+              const c=D.characters[s.active];
+              const next=D.rooms[s.room+1];
+
+              return `
+                  <small>МОЯ КОМНАТА</small>
+                  <h1>${D.rooms[s.room][0]}</h1>
+
+                  <div id="room-scene" class="room"
+                       data-level="${s.room}">
+                      <div class="wall"></div>
+                      <div class="floor"></div>
+
+                      ${s.room>=3?
+                        '<div class="room-window"></div>':''}
+
+                      ${s.placed.map(id=>
+                          '<div class="furniture '+id+'">'+
+                          (id==="plant"?"🪴":id==="lamp"?"💡":"")+
+                          '</div>'
+                      ).join("")}
+
+                      <div class="room-label">${c.name}</div>
+
+                      <div class="friend" style="left:${friendX}%">
+                          <canvas width="290" height="380"
+                                  data-sprite="${c.id}"
+                                  data-row="0"></canvas>
+                      </div>
+                  </div>
+
+                  <div class="card">
+                      <div class="row">
+                          ${portrait(s.active)}
+                          <div class="grow">
+                              <h2>${c.name}</h2>
+                              ${statBars(s,s.active)}
+                          </div>
+                      </div>
+                  </div>
+
+                  <div class="card">
+                      <div class="row between">
+                          <div>
+                              <small>РЕМОНТ</small>
+                              <h3>${next?next[0]:"Максимальный уровень"}</h3>
+                          </div>
+                          ${next?`
+                              <button class="primary"
+                                  data-action="renovate"
+                                  ${s.coins<next[1]?"disabled":""}>
+                                  ${next[1]} FC
+                              </button>
+                          `:"✓"}
+                      </div>
+
+                      <div class="bar" style="margin-top:14px">
+                          <i style="width:${(s.room+1)*20}%"></i>
+                      </div>
+                  </div>
+
+                  <button class="primary wide"
+                      data-action="nav" data-id="games">
+                      На тренировку
+                  </button>
+              `;
+          }
+
+          function bindRoom(){
+              const room=document.getElementById("room-scene");
+              if(!room)return;
+
+              room.onpointerdown=e=>{
+                  const buddy=room.querySelector(".friend");
+                  const canvas=buddy.querySelector("canvas");
+
+                  clearTimeout(walkTimer);
+
+                  if(e.target.closest(".friend")){
+                      canvas.dataset.row="3";
+                  }else{
+                      const rect=room.getBoundingClientRect();
+
+                      const x=Math.min(82,Math.max(18,
+                          (e.clientX-rect.left)/rect.width*100));
+
+                      canvas.dataset.row=x>friendX?"1":"2";
+                      friendX=x;
+                      buddy.style.left=x+"%";
+                  }
+
+                  walkTimer=setTimeout(()=>{
+                      canvas.dataset.row="0";
+                  },900);
+              };
+          }
+          EOF
+
+          cat > app/src/main/assets/js/ui/collection.js <<'EOF'
+          function statBars(s,index){
+              return s.stats[index].map((n,i)=>`
+                  <div class="stat">
+                      <span>${D.statNames[i]}</span>
+                      <div class="bar">
+                          <i style="width:${n*10}%"></i>
+                      </div>
+                      <b>${n}/10</b>
+                  </div>
+              `).join("");
+          }
+
+          function collectionView(s){
+              return `
+                  <small>КОЛЛЕКЦИЯ</small>
+                  <h1>Мои друзья · ${s.unlocked.length}/5</h1>
+
+                  ${D.characters.map((c,i)=>{
+                      const owned=s.unlocked.includes(i);
+
+                      return `
+                          <div class="card ${owned?"":"locked"}">
+                              <div class="row">
+                                  ${portrait(i)}
+                                  <div class="grow">
+                                      <h2>${c.name}</h2>
+                                      ${statBars(s,i)}
+                                      <p class="muted">
+                                          ${owned?
+                                          s.xp[i].map((v,j)=>
+                                              s.stats[i][j]===10?
+                                              "MAX":v+"/5"
+                                          ).join(" · "):
+                                          D.rules[i]}
+                                      </p>
+                                      ${owned?
+                                          i===s.active?
+                                          '<p class="good">Выбран</p>':
+                                          '<button data-action="select" data-id="'+i+'">Выбрать</button>':
+                                          c.price?
+                                          '<button class="primary" data-action="skin" data-id="'+i+'" '+(s.coins<c.price?"disabled":"")+'>200 FC</button>':
+                                          '<p>Закрыт</p>'
+                                      }
+                                  </div>
+                              </div>
+                          </div>
+                      `;
+                  }).join("")}
+              `;
+          }
+          EOF
+
+          cat > app/src/main/assets/js/ui/shop.js <<'EOF'
+          function shopView(s){
+              return `
+                  <small>ОБУСТРОЙСТВО</small>
+                  <h1>Магазин</h1>
+
+                  <div class="card">
+                      <h2>Ремонт комнаты</h2>
+                      <p class="muted">${D.rooms[s.room][0]}</p>
+
+                      ${D.rooms[s.room+1]?`
+                          <button class="primary wide"
+                              data-action="renovate"
+                              ${s.coins<D.rooms[s.room+1][1]?
+                              "disabled":""}>
+                              Улучшить · ${D.rooms[s.room+1][1]} FC
+                          </button>
+                      `:"Максимальный уровень"}
+                  </div>
+
+                  <div class="grid">
+                      ${D.items.map(item=>{
+                          const [id,name,price,icon]=item;
+                          const owned=s.owned.includes(id);
+                          const placed=s.placed.includes(id);
+
+                          return `
+                              <div class="card">
+                                  <div style="font-size:45px;text-align:center;padding:15px">
+                                      ${icon}
+                                  </div>
+                                  <h3>${name}</h3>
+                                  <p class="coin">
+                                      ${owned?"Куплено":price+" FC"}
+                                  </p>
+                                  <button class="wide ${owned?"":"primary"}"
+                                      data-action="item"
+                                      data-id="${id}"
+                                      ${!owned&&s.coins<price?
+                                      "disabled":""}>
+                                      ${owned?(placed?"Убрать":"Разместить"):"Купить"}
+                                  </button>
+                              </div>
+                          `;
+                      }).join("")}
+                  </div>
+              `;
+          }
+          EOF
+
+          cat > app/src/main/assets/js/ui/settings.js <<'EOF'
+          function settingsView(){
+              const names={
+                  kuроко:"Куроко",
+                  kuroko:"Куроко",
+                  kagami:"Кагами",
+                  aomine:"Аомине",
+                  akashi:"Акаши",
+                  kaneki:"Канэки",
+                  splash:"Заставка 4×4",
+                  logo:"Логотип DOXY GAMES"
+              };
+
+              return `
+                  <h1>Настройки</h1>
+
+                  <div class="card">
+                      <h2>Графические ресурсы</h2>
+                      <p class="muted">
+                          Загрузи оригинальные PNG персонажей и заставки.
+                      </p>
+
+                      ${assetKeys.map(id=>`
+                          <div class="row between asset">
+                              <div>
+                                  <h3>${names[id]}</h3>
+                                  <p class="${assets[id]?"good":"muted"}">
+                                      ${assets[id]?"Подключён":"Не загружен"}
+                                  </p>
+                              </div>
+                              <button data-action="import" data-id="${id}">
+                                  Выбрать PNG
+                              </button>
+                          </div>
+                      `).join("")}
+
+                      <button class="wide" data-action="splash">
+                          Посмотреть заставку
+                      </button>
+                  </div>
+
+                  <div class="card">
+                      <h3>Сброс прогресса</h3>
+                      <p class="muted">
+                          Изображения останутся сохранёнными.
+                      </p>
+                      <button data-action="reset">Сбросить</button>
+                  </div>
+
+                  <p class="muted">Mini Friend 4.0 Alpha · DOXY GAMES</p>
+              `;
+          }
+          EOF
+
+          cat > app/src/main/assets/js/games/base.js <<'EOF'
+          function drawBall(ctx,x,y,r){
+              ctx.save();
+              ctx.fillStyle="#da873a";
+              ctx.strokeStyle="#603c24";
+              ctx.lineWidth=2;
+
+              ctx.beginPath();
+              ctx.arc(x,y,r,0,Math.PI*2);
+              ctx.fill();
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.moveTo(x-r,y);
+              ctx.lineTo(x+r,y);
+              ctx.moveTo(x,y-r);
+              ctx.quadraticCurveTo(x-r*.8,y,x,y+r);
+              ctx.moveTo(x,y-r);
+              ctx.quadraticCurveTo(x+r*.8,y,x,y+r);
+              ctx.stroke();
+              ctx.restore();
+          }
+
+          function courtBackground(ctx){
+              ctx.fillStyle="#c49363";
+              ctx.fillRect(0,0,360,300);
+
+              for(let i=0;i<360;i+=30){
+                  ctx.fillStyle=i%60===0?"#bc8859":"#d1a175";
+                  ctx.fillRect(i,0,29,300);
+              }
+
+              ctx.strokeStyle="#fff0d6";
+              ctx.lineWidth=2;
+              ctx.strokeRect(12,12,336,276);
+              ctx.strokeRect(115,12,130,110);
+              ctx.beginPath();
+              ctx.arc(180,123,65,0,Math.PI);
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.arc(180,15,155,0,Math.PI);
+              ctx.stroke();
+          }
+
+          function drawHoop(ctx){
+              ctx.fillStyle="#e9e9e9";
+              ctx.fillRect(145,23,70,37);
+
+              ctx.strokeStyle="#7d7770";
+              ctx.lineWidth=2;
+              ctx.strokeRect(164,34,32,19);
+
+              ctx.strokeStyle="#d75c34";
+              ctx.lineWidth=5;
+
+              ctx.beginPath();
+              ctx.ellipse(180,65,22,6,0,0,Math.PI*2);
+              ctx.stroke();
+
+              ctx.strokeStyle="#eee";
+              ctx.lineWidth=1.5;
+              for(let i=0;i<5;i++){
+                  ctx.beginPath();
+                  ctx.moveTo(160+i*10,66);
+                  ctx.lineTo(168+i*6,85);
+                  ctx.stroke();
+              }
+          }
+
+          class Training {
+              constructor(mode,host,skill,character,done){
+                  this.mode=mode;
+                  this.host=host;
+                  this.skill=skill;
+                  this.character=character;
+                  this.done=done;
+                  this.round=1;
+                  this.score=0;
+                  this.total=D.modes[mode][2];
+                  this.dead=false;
+                  this.resolved=false;
+              }
+
+              start(){
+                  this.host.innerHTML=`
+                      <div class="row between">
+                          <h2>${D.modes[this.mode][1]}</h2>
+                          <button data-action="nav" data-id="games">
+                              Выход
+                          </button>
+                      </div>
+
+                      <div class="card row between">
+                          <div>
+                              <small>РЕЗУЛЬТАТ</small>
+                              <div id="score" class="big">0</div>
+                          </div>
+                          <b id="round">1/${this.total}</b>
+                      </div>
+
+                      <canvas class="court" width="720" height="600"></canvas>
+                      <div id="meter" class="meter">
+                          <div class="zone"></div>
+                          <div class="needle"></div>
+                      </div>
+
+                      <div class="game-controls">${this.controls()}</div>
+                      <p id="feedback" class="muted" style="text-align:center">
+                          Готов?
+                      </p>
+                  `;
+
+                  this.canvas=this.host.querySelector("canvas");
+                  this.ctx=this.canvas.getContext("2d");
+
+                  this.host.querySelectorAll("[data-answer]")
+                      .forEach(b=>b.onclick=()=>{
+                          this.answer(Number(b.dataset.answer));
+                      });
+
+                  this.canvas.onpointerdown=e=>{
+                      const r=this.canvas.getBoundingClientRect();
+                      this.onCourt((e.clientX-r.left)/r.width);
+                  };
+
+                  this.newRound(performance.now());
+                  this.raf=requestAnimationFrame(t=>this.loop(t));
+              }
+
+              newRound(t){
+                  this.begin=t;
+                  this.resolved=false;
+                  this.prepare(t);
+
+                  this.host.querySelector("#round").textContent=
+                      this.round+"/"+this.total;
+
+                  this.host.querySelectorAll("[data-answer]")
+                      .forEach(b=>b.disabled=false);
+              }
+
+              resolve(hit,message){
+                  if(this.dead||this.resolved)return;
+
+                  this.resolved=true;
+                  this.resolvedAt=performance.now();
+                  this.hit=hit;
+
+                  if(hit)this.score++;
+
+                  this.host.querySelector("#score").textContent=
+                      this.score;
+
+                  this.host.querySelector("#feedback").textContent=
+                      message;
+
+                  this.host.querySelector("#feedback").style.color=
+                      hit?"#88d3ae":"#edaaa0";
+
+                  this.host.querySelectorAll("[data-answer]")
+                      .forEach(b=>b.disabled=true);
+              }
+
+              loop(t){
+                  if(this.dead)return;
+
+                  if(this.resolved && t-this.resolvedAt>=760){
+                      if(++this.round>this.total){
+                          this.dead=true;
+                          this.done(this.score);
+                          return;
+                      }
+                      this.newRound(t);
+                  }
+
+                  if(!this.resolved)this.update(t);
+
+                  this.ctx.setTransform(2,0,0,2,0,0);
+                  courtBackground(this.ctx);
+                  this.paint(t);
+
+                  this.raf=requestAnimationFrame(n=>this.loop(n));
+              }
+
+              player(row,frame,x,y,w=100,h=125){
+                  drawSprite(this.ctx,this.character,
+                      row,frame,x,y,w,h);
+              }
+
+              timer(t){
+                  const remain=Math.max(0,this.deadline-t);
+
+                  const zone=this.host.querySelector(".zone");
+                  zone.style.left="0";
+                  zone.style.width=(remain/this.duration*100)+"%";
+
+                  this.host.querySelector(".needle").style.display="none";
+
+                  return remain;
+              }
+
+              stop(){
+                  this.dead=true;
+                  cancelAnimationFrame(this.raf);
+              }
+          }
+          EOF
+
+          cat > app/src/main/assets/js/games/shots.js <<'EOF'
+          class ShotGame extends Training {
+              controls(){
+                  return '<button class="primary" data-answer="0">Бросить</button>';
+              }
+
+              prepare(t){
+                  this.center=23+Math.random()*54;
+                  this.width=15+this.skill*1.6;
+                  this.pos=0;
+
+                  const zone=this.host.querySelector(".zone");
+                  zone.style.left=(this.center-this.width/2)+"%";
+                  zone.style.width=this.width+"%";
+              }
+
+              update(t){
+                  const phase=((t-this.begin)/(850+this.skill*45))%2;
+                  this.pos=(phase<=1?phase:2-phase)*100;
+
+                  this.host.querySelector(".needle").style.left=
+                      this.pos+"%";
+              }
+
+              answer(){
+                  if(this.resolved)return;
+
+                  const hit=Math.abs(this.pos-this.center)<=this.width/2;
+
+                  this.resolve(hit,hit?"Точно в кольцо!":"Мимо кольца");
+              }
+
+              onCourt(){this.answer()}
+
+              paint(t){
+                  drawHoop(this.ctx);
+
+                  this.player(
+                      this.resolved?4:0,
+                      Math.floor(t/110),130,166,100,124
+                  );
+
+                  let x=193,y=244,r=12;
+
+                  if(this.resolved){
+                      const p=Math.min(1,(t-this.resolvedAt)/600);
+                      x=193+((this.hit?180:240)-193)*p;
+                      y=244+(65-244)*p-75*Math.sin(Math.PI*p);
+                      r=12-6*p;
+                  }
+
+                  drawBall(this.ctx,x,y,r);
+              }
+          }
+          EOF
+
+          cat > app/src/main/assets/js/games/dribble.js <<'EOF'
+          class DribbleGame extends Training {
+              controls(){
+                  return '<button data-answer="0">← Влево</button>'+
+                         '<button data-answer="1">Вправо →</button>';
+              }
+
+              prepare(t){
+                  this.direction=Math.random()<.5?0:1;
+                  this.duration=1400+this.skill*110;
+                  this.deadline=t+this.duration;
+                  this.choice=-1;
+              }
+
+              update(t){
+                  if(!this.timer(t))this.resolve(false,"Не успел!");
+              }
+
+              answer(dir){
+                  if(this.resolved)return;
+                  this.choice=dir;
+
+                  const hit=dir===this.direction;
+                  this.resolve(hit,hit?"Отличная обводка!":"Потеря мяча");
+              }
+
+              onCourt(x){this.answer(x<.5?0:1)}
+
+              paint(t){
+                  drawHoop(this.ctx);
+
+                  const defenderX=this.direction===0?235:125;
+
+                  this.ctx.fillStyle="#444f60";
+                  this.ctx.beginPath();
+                  this.ctx.arc(defenderX,137,19,0,Math.PI*2);
+                  this.ctx.fill();
+                  this.ctx.fillRect(defenderX-15,154,30,35);
+
+                  this.ctx.textAlign="center";
+                  this.ctx.font="bold 52px sans-serif";
+                  this.ctx.fillStyle="#f7ffef";
+                  this.ctx.fillText(
+                      this.direction===0?"←":"→",
+                      this.direction===0?86:274,123);
+
+                  let x=130,y=174;
+
+                  if(this.resolved && this.choice!==-1){
+                      const p=Math.min(1,(t-this.resolvedAt)/600);
+                      x+=(this.choice===0?-65:65)*p;
+                      y-=45*p;
+                  }
+
+                  this.player(
+                      this.resolved?(this.choice===0?2:1):0,
+                      Math.floor(t/90),x,y,100,120
+                  );
+
+                  drawBall(this.ctx,x+67,
+                      y+110-22*Math.abs(Math.sin(t/125)),11);
+              }
+          }
+          EOF
+
+          cat > app/src/main/assets/js/games/passes.js <<'EOF'
+          class PassGame extends Training {
+              controls(){
+                  return [0,1,2].map(i=>
+                      '<button data-answer="'+i+'">Игрок '+(i+1)+'</button>'
+                  ).join("");
+              }
+
+              prepare(t){
+                  this.open=Math.floor(Math.random()*3);
+                  this.duration=1200+this.skill*150;
+                  this.deadline=t+this.duration;
+                  this.choice=-1;
+              }
+
+              update(t){
+                  if(!this.timer(t))this.resolve(false,"Время вышло");
+              }
+
+              answer(index){
+                  if(this.resolved)return;
+                  this.choice=index;
+
+                  const hit=index===this.open;
+                  this.resolve(hit,hit?"Точный пас!":"Мяч перехвачен");
+              }
+
+              onCourt(x){
+                  this.answer(Math.min(2,Math.floor(x*3)));
+              }
+
+              paint(t){
+                  drawHoop(this.ctx);
+
+                  const points=[65,180,295];
+
+                  points.forEach((x,i)=>{
+                      const open=i===this.open;
+
+                      this.ctx.fillStyle=open?"#427e58":"#60636e";
+                      this.ctx.beginPath();
+                      this.ctx.arc(x,115,23,0,Math.PI*2);
+                      this.ctx.fill();
+
+                      this.ctx.fillStyle="white";
+                      this.ctx.textAlign="center";
+                      this.ctx.font="bold 20px sans-serif";
+                      this.ctx.fillText(String(i+1),x,122);
+
+                      this.ctx.font="bold 10px sans-serif";
+                      this.ctx.fillText(
+                          open?"СВОБОДЕН":"ЗАКРЫТ",x,151);
+                  });
+
+                  this.player(
+                      this.resolved?3:0,
+                      Math.floor(t/120),130,174,100,120
+                  );
+
+                  let x=195,y=244;
+
+                  if(this.resolved&&this.choice>=0){
+                      const p=Math.min(1,(t-this.resolvedAt)/500);
+                      x+=(points[this.choice]-195)*p;
+                      y+=(115-244)*p-35*Math.sin(Math.PI*p);
+                  }
+
+                  drawBall(this.ctx,x,y,10);
+              }
+          }
+          EOF
+
+          cat > app/src/main/assets/js/app.js <<'EOF'
+          let S=loadState(D);
+          let page="room";
+          let game=null;
+          let result=null;
+          let toastTimeout;
+
+          const content=document.getElementById("content");
+
+          const tabs=[
+              ["room","⌂","Комната"],
+              ["collection","♙","Друзья"],
+              ["games","◎","Игры"],
+              ["shop","▧","Магазин"],
+              ["settings","⚙","Настройки"]
+          ];
+
+          function toast(text){
+              const host=document.getElementById("toast");
+              host.textContent=text;
+              host.style.display="block";
+
+              clearTimeout(toastTimeout);
+              toastTimeout=setTimeout(()=>{
+                  host.style.display="none";
+              },2200);
+          }
+
+          function gamesView(){
+              if(result){
+                  return `
+                      <div class="card reward">
+                          <small>ТРЕНИРОВКА ЗАВЕРШЕНА</small>
+                          <h1>${result.score}/${result.cap}</h1>
+                          <div class="big">+${result.reward} FC</div>
+                          <p>FriendCoins получены</p>
+                      </div>
+
+                      <div class="card">
+                          <h2>${D.statNames[result.mode]}</h2>
+                          <p>${result.before} → ${result.after}</p>
+                          <div class="bar">
+                              <i style="width:${result.after*10}%"></i>
+                          </div>
+                      </div>
+
+                      ${result.newSkins.map(i=>`
+                          <div class="card good">
+                              Открыт новый персонаж: ${D.characters[i].name}!
+                          </div>
+                      `).join("")}
+
+                      <button class="primary wide"
+                          data-action="game" data-id="${result.mode}">
+                          Играть снова
+                      </button>
+
+                      <button class="wide" style="margin-top:10px"
+                          data-action="nav" data-id="games">
+                          Другие тренировки
+                      </button>
+                  `;
+              }
+
+              return `
+                  <small>БАСКЕТБОЛ</small>
+                  <h1>Тренировки</h1>
+
+                  ${D.modes.map((m,i)=>`
+                      <div class="card row">
+                          <div style="font-size:42px;width:55px;text-align:center">
+                              ${m[3]}
+                          </div>
+                          <div class="grow">
+                              <h2>${m[1]}</h2>
+                              <p class="muted">
+                                  Навык: ${S.stats[S.active][i]}/10
+                              </p>
+                              <button class="primary"
+                                  data-action="game" data-id="${i}">
+                                  Играть
+                              </button>
+                          </div>
+                      </div>
+                  `).join("")}
+
+                  <div class="card">
+                      <h3>Всего тренировок: ${S.games}</h3>
+                      <p>Броски: ${S.totals[0]}</p>
+                      <p>Обводки: ${S.totals[1]}</p>
+                      <p>Пасы: ${S.totals[2]}</p>
+                  </div>
+              `;
+          }
+
+          function render(){
+              document.getElementById("wallet").textContent=S.coins+" FC";
+
+              document.getElementById("navigation").innerHTML=
+                  tabs.map(([id,icon,label])=>`
+                      <button class="${page===id?"active":""}"
+                          data-action="nav" data-id="${id}">
+                          <b>${icon}</b>${label}
+                      </button>
+                  `).join("");
+
+              const views={
+                  room:()=>roomView(S),
+                  collection:()=>collectionView(S),
+                  shop:()=>shopView(S),
+                  settings:()=>settingsView(),
+                  games:()=>gamesView()
+              };
+
+              content.innerHTML=views[page]();
+              content.scrollTop=0;
+
+              if(page==="room")bindRoom();
+
+              animateSprites();
+          }
+
+          function navigate(id){
+              if(game)game.stop();
+              game=null;
+              result=null;
+              page=id;
+              render();
+          }
+
+          function startGame(mode){
+              if(game)game.stop();
+
+              page="games";
+              result=null;
+              render();
+
+              const Type=[ShotGame,DribbleGame,PassGame][mode];
+
+              game=new Type(
+                  mode,
+                  content,
+                  S.stats[S.active][mode],
+                  D.characters[S.active].id,
+                  score=>{
+                      result=finish(D,S,mode,score);
+                      saveState(S);
+                      game=null;
+                      render();
+                  }
+              );
+
+              game.start();
+          }
+
+          document.addEventListener("click",event=>{
+              const button=event.target.closest("[data-action]");
+
+              if(!button||button.disabled)return;
+
+              const action=button.dataset.action;
+              const id=button.dataset.id;
+
+              if(action==="nav"){navigate(id);return;}
+
+              if(action==="game"){startGame(Number(id));return;}
+
+              if(action==="select"){
+                  const index=Number(id);
+
+                  if(S.unlocked.includes(index)){
+                      S.active=index;
+                      toast("Персонаж выбран");
+                  }
+              }
+
+              if(action==="skin"){
+                  const index=Number(id);
+
+                  if(index===4&&!S.unlocked.includes(4)){
+                      if(purchase(S,200)){
+                          S.unlocked.push(4);
+                          S.active=4;
+                          toast("Канэки разблокирован!");
+                      }
+                  }
+              }
+
+              if(action==="renovate"){
+                  const next=D.rooms[S.room+1];
+
+                  if(next&&purchase(S,next[1])){
+                      S.room++;
+                      toast("Ремонт завершён!");
+                  }
+              }
+
+              if(action==="item"){
+                  const item=D.items.find(x=>x[0]===id);
+
+                  if(item){
+                      if(!S.owned.includes(id)){
+                          if(purchase(S,item[2])){
+                              S.owned.push(id);
+                              S.placed.push(id);
+                              toast("Предмет куплен");
+                          }
+                      }else if(S.placed.includes(id)){
+                          S.placed=S.placed.filter(x=>x!==id);
+                      }else{
+                          S.placed.push(id);
+                      }
+                  }
+              }
+
+              if(action==="import"){
+                  if(window.NativeArt)NativeArt.pick(id);
+                  return;
+              }
+
+              if(action==="splash"){showSplash();return;}
+
+              if(action==="reset"){
+                  if(confirm("Удалить весь игровой прогресс?")){
+                      S=fresh(D);
+                  }
+              }
+
+              saveState(S);
+              render();
+          });
+
+          window.assetImported=async(id,ok)=>{
+              if(ok){
+                  await loadAsset(id);
+                  if(!game)render();
+                  toast("Изображение подключено!");
+              }else{
+                  toast("Не удалось загрузить PNG");
+              }
+          };
+
+          window.goBack=()=>{
+              if(game||page!=="room"){
+                  navigate("room");
+                  return true;
+              }
+              return false;
+          };
+
+          render();
+
+          Promise.all(assetKeys.map(loadAsset)).then(()=>{
+              render();
+              showSplash();
+          });
+          EOF
+
+          # Подключение PNG, если они уже загружены в репозиторий.
+          if [ -d assets/sprites ]; then
+              cp -a assets/sprites/. app/src/main/assets/sprites/
+          fi
+
+          mkdir -p tests
+
+          cat > tests/model.test.js <<'EOF'
+          const assert=require("node:assert/strict");
+          const D=require("../app/src/main/assets/js/data.js");
+          const {fresh,finish,purchase}=
+              require("../app/src/main/assets/js/model.js");
+
+          const s=fresh(D);
+
+          assert.deepEqual(s.unlocked,[0]);
+          assert.equal(s.coins,0);
+          assert.deepEqual(s.stats[0],[1,0,10]);
+
+          finish(D,s,0,8);
+          assert.equal(s.coins,26);
+          assert.ok(s.unlocked.includes(1));
+          assert.equal(s.stats[0][0],2);
+
+          finish(D,s,1,10);
+          assert.ok(!s.unlocked.includes(2));
+
+          finish(D,s,1,6);
+          assert.ok(s.unlocked.includes(2));
+
+          finish(D,s,0,7);
+          finish(D,s,1,4);
+
+          for(let i=0;i<3;i++) finish(D,s,2,8);
+
+          assert.ok(s.unlocked.includes(3));
+          assert.equal(s.stats[0][2],10);
+          assert.ok(!s.unlocked.includes(4));
+
+          s.coins=200;
+          assert.equal(purchase(s,200),true);
+          assert.equal(s.coins,0);
+          assert.equal(purchase(s,1),false);
+
+          console.log("Mini Friend economy tests passed.");
+          EOF
+
+      - name: Test game logic
+        run: node tests/model.test.js
+
+      - name: Build APK
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Prepare artifacts
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Mini-Friend-v4.apk
+          zip -qr Mini-Friend-Source.zip \
+            settings.gradle build.gradle gradle.properties \
+            app/build.gradle app/src tests
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mini-Friend-APK
+          path: Mini-Friend-v4.apk
+
+      - name: Upload source files
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mini-Friend-Source
+          path: Mini-Friend-Source.zip
