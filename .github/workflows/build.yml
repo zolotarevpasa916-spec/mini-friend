@@ -28,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "app" "app/src/main" "app/src/main/res/values" "app/src/main/res/drawable" "app/src/main/java/com/iwt/minifriend" "app/src/main/res/xml" "app/src/main/res/layout"
-          cat > "settings.gradle" <<'MF_V2_SOURCE_1_EOF'
+          cat > "settings.gradle" <<'MF_V3_SOURCE_1_EOF'
           pluginManagement {
               repositories {
                   google()
@@ -45,17 +45,17 @@ jobs:
           }
           rootProject.name = "MiniFriend"
           include ':app'
-          MF_V2_SOURCE_1_EOF
-          cat > "build.gradle" <<'MF_V2_SOURCE_2_EOF'
+          MF_V3_SOURCE_1_EOF
+          cat > "build.gradle" <<'MF_V3_SOURCE_2_EOF'
           plugins {
               id 'com.android.application' version '8.7.3' apply false
           }
-          MF_V2_SOURCE_2_EOF
-          cat > "gradle.properties" <<'MF_V2_SOURCE_3_EOF'
+          MF_V3_SOURCE_2_EOF
+          cat > "gradle.properties" <<'MF_V3_SOURCE_3_EOF'
           org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
           android.useAndroidX=false
-          MF_V2_SOURCE_3_EOF
-          cat > "app/build.gradle" <<'MF_V2_SOURCE_4_EOF'
+          MF_V3_SOURCE_3_EOF
+          cat > "app/build.gradle" <<'MF_V3_SOURCE_4_EOF'
           plugins {
               id 'com.android.application'
           }
@@ -66,16 +66,16 @@ jobs:
                   applicationId 'com.iwt.minifriend'
                   minSdk 26
                   targetSdk 34
-                  versionCode 2
-                  versionName '2.0'
+                  versionCode 3
+                  versionName '3.0'
               }
               compileOptions {
                   sourceCompatibility JavaVersion.VERSION_17
                   targetCompatibility JavaVersion.VERSION_17
               }
           }
-          MF_V2_SOURCE_4_EOF
-          cat > "app/src/main/AndroidManifest.xml" <<'MF_V2_SOURCE_5_EOF'
+          MF_V3_SOURCE_4_EOF
+          cat > "app/src/main/AndroidManifest.xml" <<'MF_V3_SOURCE_5_EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
@@ -97,23 +97,23 @@ jobs:
                   </receiver>
               </application>
           </manifest>
-          MF_V2_SOURCE_5_EOF
-          cat > "app/src/main/res/values/styles.xml" <<'MF_V2_SOURCE_6_EOF'
+          MF_V3_SOURCE_5_EOF
+          cat > "app/src/main/res/values/styles.xml" <<'MF_V3_SOURCE_6_EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+              <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
                   <item name="android:fontFamily">sans</item>
-                  <item name="android:windowBackground">#10121D</item>
-                  <item name="android:colorAccent">#B59CFF</item>
-                  <item name="android:statusBarColor">#10121D</item>
-                  <item name="android:navigationBarColor">#10121D</item>
-                  <item name="android:windowLightStatusBar">false</item>
-                  <item name="android:windowLightNavigationBar">false</item>
+                  <item name="android:windowBackground">#FFFFFF</item>
+                  <item name="android:colorAccent">#202027</item>
+                  <item name="android:statusBarColor">#FFFFFF</item>
+                  <item name="android:navigationBarColor">#FFFFFF</item>
+                  <item name="android:windowLightStatusBar">true</item>
+                  <item name="android:windowLightNavigationBar">true</item>
                   <item name="android:windowActionModeOverlay">true</item>
               </style>
           </resources>
-          MF_V2_SOURCE_6_EOF
-          cat > "app/src/main/res/drawable/ic_friend.xml" <<'MF_V2_SOURCE_7_EOF'
+          MF_V3_SOURCE_6_EOF
+          cat > "app/src/main/res/drawable/ic_friend.xml" <<'MF_V3_SOURCE_7_EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
@@ -124,8 +124,8 @@ jobs:
               <path android:fillColor="#29324A" android:pathData="M34,49a5,7 0,1 0,10 0a5,7 0,1 0,-10 0 M64,49a5,7 0,1 0,10 0a5,7 0,1 0,-10 0 M46,65 Q54,72 62,65 Q54,77 46,65"/>
               <path android:fillColor="#FFB2C7" android:pathData="M25,61a7,4 0,1 0,14 0a7,4 0,1 0,-14 0 M69,61a7,4 0,1 0,14 0a7,4 0,1 0,-14 0"/>
           </vector>
-          MF_V2_SOURCE_7_EOF
-          cat > "app/src/main/java/com/iwt/minifriend/FriendState.java" <<'MF_V2_SOURCE_8_EOF'
+          MF_V3_SOURCE_7_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/FriendState.java" <<'MF_V3_SOURCE_8_EOF'
           package com.iwt.minifriend;
           
           import android.content.Context;
@@ -251,8 +251,8 @@ jobs:
                   lastNote="";lastNoteTime=0;notifications=true;useSprite=false;
               }
           }
-          MF_V2_SOURCE_8_EOF
-          cat > "app/src/main/java/com/iwt/minifriend/PetScene.java" <<'MF_V2_SOURCE_9_EOF'
+          MF_V3_SOURCE_8_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/PetScene.java" <<'MF_V3_SOURCE_9_EOF'
           package com.iwt.minifriend;
           
           import android.content.Context;
@@ -261,60 +261,28 @@ jobs:
           import android.view.View;
           
           final class PetScene extends View {
-              private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
-              private int hair,outfit,room,expression,action=ChibiArt.IDLE;
-              private Bitmap sprite;
-              private long started,until;
-              private static final int[][] PALETTES={
-                  {0xff272449,0xff43365d,0xff1d203b,0xff7763aa,0xffb49bff},
-                  {0xff25473f,0xff356257,0xff142e2c,0xff609d87,0xffa0e9ce},
-                  {0xff472d46,0xff654153,0xff2e2034,0xffa26b83,0xffffb6a4}
-              };
-              PetScene(Context c){super(c);setContentDescription("Чиби в комнате");}
+              private int hair,outfit,expression,action=ChibiArt.IDLE;
+              private Bitmap sprite; private long started,until;
+              PetScene(Context c){super(c);setContentDescription("Чиби-друг");}
               void setFriend(int hair,int outfit,int room,Bitmap sprite,int expression){
                   this.hair=StyleCatalog.limit(hair);this.outfit=StyleCatalog.limit(outfit);
-                  this.room=Math.max(0,Math.min(2,room));this.sprite=sprite;this.expression=expression;invalidate();
+                  this.sprite=sprite;this.expression=expression;invalidate();
               }
-              void animateAction(int action){
-                  this.action=action;started=SystemClock.uptimeMillis();until=started+1800;invalidate();
-              }
+              void animateAction(int action){this.action=action;started=SystemClock.uptimeMillis();until=started+1800;invalidate();}
               @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)invalidate();}
-              private void color(int c){p.setShader(null);p.setColor(c);p.setStyle(Paint.Style.FILL);}
-              private void rounded(Canvas c,float l,float t,float r,float b,float rad,int col){color(col);c.drawRoundRect(l,t,r,b,rad,rad,p);}
-              private void oval(Canvas c,float l,float t,float r,float b,int col){color(col);c.drawOval(l,t,r,b,p);}
-              private void line(Canvas c,float x,float y,float a,float b,float width,int col){color(col);p.setStrokeWidth(width);p.setStrokeCap(Paint.Cap.ROUND);c.drawLine(x,y,a,b,p);}
-              private void star(Canvas c,float x,float y,float s,int col){
-                  Path path=new Path();path.moveTo(x,y-s);path.lineTo(x+s*.28f,y-s*.28f);path.lineTo(x+s,y);
-                  path.lineTo(x+s*.28f,y+s*.28f);path.lineTo(x,y+s);path.lineTo(x-s*.28f,y+s*.28f);
-                  path.lineTo(x-s,y);path.lineTo(x-s*.28f,y-s*.28f);path.close();color(col);c.drawPath(path,p);
-              }
               @Override protected void onDraw(Canvas c){
                   super.onDraw(c);if(getWidth()==0||getHeight()==0)return;
                   long now=SystemClock.uptimeMillis();boolean active=now<until;
                   int act=active?action:ChibiArt.IDLE;float progress=active?(now-started)/(float)(until-started):0;
                   float phase=(now%1800)/1800f;
-                  c.save();c.scale(getWidth()/360f,getHeight()/240f);
-                  Path clip=new Path();clip.addRoundRect(new RectF(0,0,360,240),19,19,Path.Direction.CW);c.clipPath(clip);
-                  int[] a=PALETTES[room];
-                  p.setShader(new LinearGradient(0,0,340,240,a[0],a[1],Shader.TileMode.CLAMP));p.setStyle(Paint.Style.FILL);c.drawRect(0,0,360,240,p);p.setShader(null);
-                  rounded(c,22,22,120,112,12,0xff121a30);rounded(c,28,28,114,106,8,0xff202c49);
-                  if(room==0){oval(c,48,38,77,67,0xffe6d6a8);oval(c,57,33,82,59,0xff202c49);star(c,89,48,4,0xffd0c4ef);}
-                  else{oval(c,53,43,78,68,room==1?0xffade7b7:0xfffbc3a2);star(c,89,48,4,a[4]);}
-                  line(c,71,29,71,105,3,0xff48506d);line(c,29,67,113,67,3,0xff48506d);
-                  color(a[2]);c.drawRect(0,173,360,240,p);line(c,0,174,360,174,2,a[3]);
-                  for(int i=0;i<5;i++)line(c,24+i*75,235,87+i*56,175,1.3f,a[0]);
-                  oval(c,78,185,282,225,a[3]);oval(c,91,190,269,220,a[1]);
-                  rounded(c,294,173,343,186,5,0xff513b4a);rounded(c,315,94,320,174,2,0xff4b3847);
-                  oval(c,298,169,337,178,0xff604854);Path lamp=new Path();lamp.moveTo(318,45);lamp.lineTo(291,101);lamp.lineTo(344,101);lamp.close();color(0xfff1c99e);c.drawPath(lamp,p);
-                  oval(c,291,95,344,107,0xffffdab7);star(c,146,44,4,a[4]);star(c,246,61,6,a[4]);
-                  if(sprite!=null)SpriteAtlas.draw(c,sprite,80,10,200,expression,act,(int)(now/130));
-                  else ChibiArt.draw(c,77,12,206,hair,outfit,expression,act,phase,progress);
-                  c.restore();
+                  float size=Math.min(getWidth()*.99f,getHeight()*.99f),left=(getWidth()-size)/2f,top=(getHeight()-size)/2f;
+                  if(sprite!=null)SpriteAtlas.draw(c,sprite,left,top,size,expression,act,(int)(now/130));
+                  else ChibiArt.draw(c,left,top,size,hair,outfit,expression,act,phase,progress);
                   if(isShown()&&hasWindowFocus())postInvalidateDelayed(active?40:95);
               }
           }
-          MF_V2_SOURCE_9_EOF
-          cat > "app/src/main/java/com/iwt/minifriend/MainActivity.java" <<'MF_V2_SOURCE_10_EOF'
+          MF_V3_SOURCE_9_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/MainActivity.java" <<'MF_V3_SOURCE_10_EOF'
           package com.iwt.minifriend;
           
           import android.Manifest;
@@ -326,6 +294,7 @@ jobs:
           import android.content.pm.PackageManager;
           import android.content.res.ColorStateList;
           import android.graphics.Bitmap;
+          import android.graphics.Color;
           import android.graphics.Typeface;
           import android.graphics.drawable.GradientDrawable;
           import android.os.Build;
@@ -334,6 +303,7 @@ jobs:
           import android.os.Looper;
           import android.provider.Settings;
           import android.text.InputFilter;
+          import android.util.TypedValue;
           import android.view.Gravity;
           import android.view.View;
           import android.view.ViewGroup;
@@ -343,26 +313,24 @@ jobs:
           import java.util.function.IntConsumer;
           
           public class MainActivity extends Activity {
-              private static final int BG=0xff10121d,CARD=0xff1b1e2c,SURFACE=0xff273044,
-                  TEXT=0xfff2eeff,MUTED=0xffaeb3cc,ACCENT=0xffb49aff,DARK=0xff241a44;
+              private static final int BG=0xffffffff,CARD=0xfff7f7f8,SURFACE=0xfff4f4f6,
+                  TEXT=0xff202027,MUTED=0xff666670,ACCENT=0xff202027,DARK=0xffffffff;
+              private static final int HOME=0,SETUP=1,WARDROBE=2,HAIR=3,REWARDS=4;
               private static final int PICK_SPRITE=1201,ASK_NOTIFICATIONS=1202;
               private static final String[] PERSONALITIES={"Добрый","Весёлый","Дерзкий","Спокойный"};
-              private static final String[] ROOMS={"Ночь","Лес","Закат"};
-              private static final String[] STAT_NAMES={"Сытость","Энергия","Настроение","Чистота"};
-              private static final int[] STAT_COLORS={0xffffb68c,0xff85c9ff,0xffc7a6fd,0xff8bdcbf};
               private final Random random=new Random();
               private final Handler handler=new Handler(Looper.getMainLooper());
               private FriendState state;
               private LinearLayout root;
-              private final TextView[] meterValues=new TextView[4];
-              private final ProgressBar[] meters=new ProgressBar[4];
-              private TextView statusText,emotionText,levelText;
+              private final TextView[] careValues=new TextView[4];
+              private TextView statusText,emotionText,levelText,xpText;
               private ProgressBar friendshipBar;
               private PetScene homeScene,setupScene;
               private boolean home=false,editing=false;
+              private int screenMode=SETUP;
               private String lastMessage="";
               private EditText nameInput;
-              private int draftPersonality,draftRoom;
+              private int draftPersonality;
               private Bitmap homeSprite;
               private final Runnable tick=new Runnable(){
                   @Override public void run(){
@@ -377,6 +345,7 @@ jobs:
               @Override public void onCreate(Bundle b){
                   super.onCreate(b);
                   getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+                  getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
                   ReminderReceiver.configureChannel(this);
                   state=new FriendState(this);
                   if(state.created){state.save();showHome();}else showSetup(false);
@@ -386,11 +355,9 @@ jobs:
                   ReminderReceiver.cancel(this);
                   state=new FriendState(this);
                   if(state.created){
-                      state.save();
-                      if(home){
+                      state.save();if(home){
                           if(state.useSprite&&homeSprite==null)homeSprite=SpriteAtlas.load(this);
-                          if(!state.useSprite)homeSprite=null;
-                          updateHome();
+                          if(!state.useSprite)homeSprite=null;updateHome();
                       }
                   }
                   handler.removeCallbacks(tick);handler.postDelayed(tick,30000);
@@ -400,45 +367,49 @@ jobs:
                   if(state!=null&&state.created){state.advance();state.save();ReminderReceiver.schedule(this);FriendWidget.refreshAll(this);}
                   super.onPause();
               }
-          
               private int dp(float v){return Math.round(v*getResources().getDisplayMetrics().density);}
-              private GradientDrawable shape(int color,float radius){
-                  GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;
-              }
+              private boolean compact(){return getResources().getConfiguration().screenHeightDp<640;}
+              private GradientDrawable shape(int color,float radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
+              private GradientDrawable border(int color,float radius,int stroke,float width){GradientDrawable d=shape(color,radius);d.setStroke(dp(width),stroke);return d;}
               private LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
               private LinearLayout horizontal(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
               private TextView text(String value,float size,int color,boolean bold){
-                  TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);
-                  if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;
+                  TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);t.setIncludeFontPadding(true);
+                  if(bold)t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return t;
               }
+              private void heavy(TextView t){t.setTypeface(Typeface.create("sans-serif-black",Typeface.NORMAL));}
               private void add(LinearLayout parent,View child,int height,int bottom){
-                  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,height<0?height:dp(height));
-                  lp.bottomMargin=dp(bottom);parent.addView(child,lp);
+                  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,height<0?height:dp(height));lp.bottomMargin=dp(bottom);parent.addView(child,lp);
               }
               private void weighted(LinearLayout parent,View child,int height,int right){
-                  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,height<0?height:dp(height),1f);
-                  lp.rightMargin=dp(right);parent.addView(child,lp);
+                  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,height<0?height:dp(height),1f);lp.rightMargin=dp(right);parent.addView(child,lp);
+              }
+              private void divider(LinearLayout parent,int bottom){
+                  View v=new View(this);v.setBackgroundColor(0xff26262c);add(parent,v,1,bottom);
               }
               private LinearLayout box(int color,int padding){
-                  LinearLayout l=vertical();l.setBackground(shape(color,18));l.setPadding(dp(padding),dp(padding),dp(padding),dp(padding));return l;
+                  LinearLayout l=vertical();l.setBackground(shape(color,16));l.setPadding(dp(padding),dp(padding),dp(padding),dp(padding));return l;
               }
               private Button button(String label,boolean primary){
-                  Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextSize(15);
-                  b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);b.setMinHeight(dp(44));b.setMinimumHeight(0);
-                  b.setPadding(dp(6),dp(7),dp(6),dp(7));b.setElevation(0f);b.setStateListAnimator(null);
+                  Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextSize(14);
+                  b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+                  b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(dp(7),dp(6),dp(7),dp(6));b.setElevation(0f);b.setStateListAnimator(null);
                   b.setBackgroundTintList(null);paintChoice(b,primary);return b;
               }
               private void paintChoice(Button b,boolean selected){
-                  b.setBackground(shape(selected?ACCENT:SURFACE,14));b.setTextColor(selected?DARK:TEXT);
+                  b.setBackground(selected?shape(TEXT,13):border(BG,13,0xff33333a,1.3f));b.setTextColor(selected?Color.WHITE:TEXT);
               }
               private EditText input(String hint,String initial){
                   EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setText(initial);
-                  e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setTextSize(16);
-                  e.setBackground(shape(SURFACE,14));e.setPadding(dp(14),dp(14),dp(14),dp(14));return e;
+                  e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setTextSize(16);e.setBackground(border(BG,14,0xffb7b7bf,1.2f));
+                  e.setPadding(dp(14),dp(13),dp(14),dp(13));return e;
               }
-              private void screen(){
-                  ScrollView s=new ScrollView(this);s.setFillViewport(true);s.setBackgroundColor(BG);s.setVerticalScrollBarEnabled(false);
-                  root=vertical();root.setPadding(dp(18),dp(16),dp(18),dp(24));s.addView(root,new ScrollView.LayoutParams(-1,-2));setContentView(s);
+              private void screen(boolean scrollable){
+                  root=vertical();root.setBackgroundColor(BG);root.setPadding(dp(18),dp(9),dp(18),dp(10));
+                  if(scrollable){
+                      ScrollView s=new ScrollView(this);s.setBackgroundColor(BG);s.setFillViewport(true);s.setVerticalScrollBarEnabled(false);
+                      s.addView(root,new ScrollView.LayoutParams(-1,-2));setContentView(s);
+                  }else setContentView(root);
               }
               private void heading(LinearLayout parent,String value){add(parent,text(value,15,TEXT,true),-2,7);}
               private Button[] options(LinearLayout parent,String[] values,int chosen,int perRow,IntConsumer change){
@@ -446,180 +417,200 @@ jobs:
                   for(int i=0;i<values.length;i+=perRow){
                       LinearLayout row=horizontal();int end=Math.min(i+perRow,values.length);
                       for(int j=i;j<end;j++){
-                          final int at=j;Button b=button(values[j],j==chosen);b.setTextSize(13);bs[j]=b;
-                          weighted(row,b,47,j==end-1?0:6);
+                          final int at=j;Button b=button(values[j],j==chosen);b.setTextSize(14);bs[j]=b;
+                          weighted(row,b,47,j==end-1?0:8);
                           b.setOnClickListener(v->{for(int k=0;k<bs.length;k++)if(bs[k]!=null)paintChoice(bs[k],k==at);change.accept(at);});
                       }
                       add(parent,row,-2,7);
                   }
                   return bs;
               }
+              private CircleIcon icon(int type,String description,Runnable click){
+                  CircleIcon view=new CircleIcon(this,type,true);view.setContentDescription(description);
+                  view.setFocusable(true);view.setOnClickListener(v->click.run());return view;
+              }
+              private void pageHeader(String name){
+                  LinearLayout row=horizontal();
+                  CircleIcon back=icon(CircleIcon.BACK,"Назад",this::showHome);
+                  row.addView(back,new LinearLayout.LayoutParams(dp(42),dp(42)));
+                  TextView title=text(name,23,TEXT,true);heavy(title);title.setGravity(Gravity.CENTER);
+                  title.setMaxLines(1);title.setAutoSizeTextTypeUniformWithConfiguration(15,24,1,TypedValue.COMPLEX_UNIT_SP);
+                  row.addView(title,new LinearLayout.LayoutParams(0,dp(47),1f));
+                  View spacer=new View(this);row.addView(spacer,new LinearLayout.LayoutParams(dp(42),dp(42)));
+                  add(root,row,-2,8);divider(root,12);
+              }
           
               private void showSetup(boolean edit){
-                  home=false;editing=edit;draftRoom=edit?state.room:0;draftPersonality=edit?state.personality:0;
-                  screen();
-                  add(root,text(edit?"Твой друг":"Mini Friend",30,TEXT,true),-2,4);
-                  add(root,text(edit?"Настрой имя, характер и комнату":"Познакомься со своим чиби. Наряды и причёски откроются с уровнями.",14,MUTED,false),-2,14);
+                  home=false;editing=edit;screenMode=SETUP;draftPersonality=edit?state.personality:0;
+                  screen(true);
+                  if(edit)pageHeader("Твой друг");
+                  else {TextView name=text("Mini Friend",34,TEXT,true);heavy(name);name.setGravity(Gravity.CENTER);add(root,name,-2,7);}
+                  TextView sub=text(edit?"Настрой имя и характер":"Создай своего чиби и открой новые образы!",14,MUTED,false);
+                  sub.setGravity(Gravity.CENTER);add(root,sub,-2,8);
                   setupScene=new PetScene(this);
-                  setupScene.setFriend(edit?state.hair:0,edit?state.outfit:0,draftRoom,edit?homeSprite:null,0);
-                  add(root,setupScene,214,17);
-                  heading(root,"Имя");nameInput=input("Придумай имя",edit?state.name:"");
+                  setupScene.setFriend(edit?state.hair:0,edit?state.outfit:0,0,edit?homeSprite:null,0);
+                  add(root,setupScene,238,12);
+                  heading(root,"Имя");nameInput=input("Имя друга",edit?state.name:"");
                   nameInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(24)});add(root,nameInput,54,15);
                   heading(root,"Характер");options(root,PERSONALITIES,draftPersonality,2,i->draftPersonality=i);
-                  heading(root,"Комната");options(root,ROOMS,draftRoom,3,i->{
-                      draftRoom=i;setupScene.setFriend(edit?state.hair:0,edit?state.outfit:0,draftRoom,edit?homeSprite:null,0);
-                  });
-                  Button create=button(edit?"Сохранить":"Познакомиться",true);add(root,create,56,8);
-                  create.setOnClickListener(v->saveSetup());
-                  if(edit){Button back=button("Назад",false);add(root,back,47,0);back.setOnClickListener(v->showHome());}
+                  Button create=button(edit?"Сохранить":"Познакомиться",true);add(root,create,54,10);create.setOnClickListener(v->saveSetup());
                   root.setFocusableInTouchMode(true);root.requestFocus();
               }
               private void saveSetup(){
-                  String name=nameInput.getText().toString().trim();
-                  if(name.isEmpty()){nameInput.setError("Введи имя друга");return;}
+                  String name=nameInput.getText().toString().trim();if(name.isEmpty()){nameInput.setError("Введи имя друга");return;}
                   if(!state.created){
-                      state.food=state.energy=state.mood=state.clean=85;state.xp=0;
-                      state.last=System.currentTimeMillis();state.hair=state.outfit=0;
+                      state.food=state.energy=state.mood=state.clean=85;state.xp=0;state.last=System.currentTimeMillis();state.hair=state.outfit=0;
                   }
-                  state.created=true;state.name=name;state.room=draftRoom;state.personality=draftPersonality;
-                  state.save();lastMessage="Привет! Рад, что ты здесь.";
-                  if(getCurrentFocus()!=null)((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE))
-                      .hideSoftInputFromWindow(getCurrentFocus().getWindowToken(),0);
+                  state.created=true;state.name=name;state.personality=draftPersonality;state.save();lastMessage="Привет! Рад, что ты здесь.";
+                  if(getCurrentFocus()!=null)((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(getCurrentFocus().getWindowToken(),0);
                   showHome();FriendWidget.refreshAll(this);
               }
           
               private void showHome(){
-                  home=true;editing=false;state.advance();state.save();
+                  home=true;editing=false;screenMode=HOME;state.advance();state.save();
                   homeSprite=state.useSprite?SpriteAtlas.load(this):null;
-                  screen();
-                  LinearLayout header=horizontal();LinearLayout head=vertical();
-                  head.addView(text("ТВОЙ МИНИ-ДРУГ",11,MUTED,true));
-                  TextView name=text(state.name,30,TEXT,true);name.setMaxLines(2);head.addView(name);
-                  header.addView(head,new LinearLayout.LayoutParams(0,-2,1));
-                  Button settings=button("Настройки",false);settings.setTextSize(12);
-                  header.addView(settings,new LinearLayout.LayoutParams(dp(96),dp(44)));
-                  settings.setOnClickListener(v->showSettings());add(root,header,-2,12);
+                  screen(false);
+                  LinearLayout header=horizontal();LinearLayout number=vertical();
+                  levelText=text("",30,TEXT,true);heavy(levelText);number.addView(levelText);
+                  xpText=text("",12,MUTED,false);number.addView(xpText);
+                  header.addView(number,new LinearLayout.LayoutParams(0,-2,1));
+                  CircleIcon settings=icon(CircleIcon.GEAR,"Настройки",this::showSettings);
+                  header.addView(settings,new LinearLayout.LayoutParams(dp(44),dp(44)));
+                  add(root,header,-2,6);
+                  friendshipBar=progress(TEXT);add(root,friendshipBar,4,8);
+                  Button rewards=button("Награды следующего уровня",false);rewards.setTextSize(13);
+                  rewards.setOnClickListener(v->showRewards());
+                  LinearLayout.LayoutParams rewardsParams=new LinearLayout.LayoutParams(-2,dp(39));rewardsParams.bottomMargin=dp(7);
+                  root.addView(rewards,rewardsParams);
           
-                  homeScene=new PetScene(this);add(root,homeScene,236,8);
+                  LinearLayout stage=vertical();stage.setGravity(Gravity.CENTER_HORIZONTAL);
+                  TextView friendName=text(state.name,28,TEXT,true);heavy(friendName);
+                  friendName.setGravity(Gravity.CENTER);friendName.setMaxLines(1);friendName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                  add(stage,friendName,-2,0);
+                  emotionText=text("",12,MUTED,false);emotionText.setGravity(Gravity.CENTER);add(stage,emotionText,-2,0);
+                  homeScene=new PetScene(this);homeScene.setFocusable(true);
+                  stage.addView(homeScene,new LinearLayout.LayoutParams(-1,0,1));
                   homeScene.setOnClickListener(v->{
                       int old=state.level();state.touch();lastMessage=reply("");homeScene.animateAction(ChibiArt.TOUCH);changed(old);
                   });
-                  emotionText=text("",12,ACCENT,true);emotionText.setGravity(Gravity.CENTER);add(root,emotionText,-2,3);
-                  statusText=text("",15,TEXT,true);statusText.setGravity(Gravity.CENTER);add(root,statusText,-2,13);
-                  LinearLayout friendship=box(CARD,13);
-                  levelText=text("",13,TEXT,true);add(friendship,levelText,-2,6);friendshipBar=progress(ACCENT);
-                  add(friendship,friendshipBar,9,10);
-                  Button rewards=button("Награды следующих уровней",false);rewards.setTextSize(13);
-                  rewards.setOnClickListener(v->showRewards());add(friendship,rewards,43,0);
-                  add(root,friendship,-2,15);
-                  heading(root,"Состояние");
-                  for(int r=0;r<2;r++){
-                      LinearLayout row=horizontal();row.setGravity(Gravity.TOP);
-                      for(int col=0;col<2;col++){
-                          int index=r*2+col;LinearLayout tile=box(CARD,11);LinearLayout label=horizontal();
-                          TextView stat=text(STAT_NAMES[index],12,MUTED,true);label.addView(stat,new LinearLayout.LayoutParams(0,-2,1));
-                          meterValues[index]=text("",13,STAT_COLORS[index],true);label.addView(meterValues[index]);add(tile,label,-2,7);
-                          meters[index]=progress(STAT_COLORS[index]);add(tile,meters[index],8,0);weighted(row,tile,-2,col==0?8:0);
-                      }
-                      add(root,row,-2,8);
-                  }
-                  heading(root,"Уход");
-                  String[] actions={"🍎 Покормить","☾ Отдохнуть","💧 Умыть","♡ Поиграть"};
-                  for(int i=0;i<4;i+=2){
-                      LinearLayout row=horizontal();
-                      for(int j=i;j<i+2;j++){
-                          final int index=j;Button b=button(actions[j],j==0);
-                          b.setOnClickListener(v->{
-                              int old=state.level();lastMessage=state.care(index);
-                              homeScene.animateAction(index+1);changed(old);
-                          });
-                          weighted(row,b,51,j==i?8:0);
-                      }
-                      add(root,row,-2,8);
-                  }
-                  heading(root,"Внешность");
-                  LinearLayout style=horizontal();Button wardrobe=button("Гардероб",false),hair=button("Парикмахерская",false);
-                  wardrobe.setOnClickListener(v->showShop(false));hair.setOnClickListener(v->showShop(true));
-                  weighted(style,wardrobe,51,8);weighted(style,hair,51,0);add(root,style,-2,10);
-                  LinearLayout more=horizontal();Button talk=button("Диалог",false),game=button("Мини-игра",false);
-                  talk.setOnClickListener(v->showChat());game.setOnClickListener(v->showGame());weighted(more,talk,51,8);weighted(more,game,51,0);add(root,more,-2,5);
-                  if(!state.lastNote.isEmpty())add(root,text("Сообщение: "+state.lastNote,13,MUTED,false),-2,4);
-                  updateHome();
-                  root.post(()->askNotificationPermission(false));
+                  LinearLayout speech=horizontal();statusText=text("",14,TEXT,true);statusText.setGravity(Gravity.CENTER);
+                  statusText.setMaxLines(2);speech.addView(statusText,new LinearLayout.LayoutParams(0,-2,1));
+                  CircleIcon chat=icon(CircleIcon.CHAT,"Диалог с другом",this::showChat);
+                  speech.addView(chat,new LinearLayout.LayoutParams(dp(42),dp(42)));add(stage,speech,-2,4);
+                  root.addView(stage,new LinearLayout.LayoutParams(-1,0,1f));
+          
+                  divider(root,8);
+                  LinearLayout careRow=horizontal();careRow.setGravity(Gravity.CENTER_HORIZONTAL);
+                  addCare(careRow,CircleIcon.FOOD,"Еда",0,()->care(0));
+                  addCare(careRow,CircleIcon.WATER,"Чистота",3,()->care(2));
+                  addCare(careRow,CircleIcon.GAME,"Игра",2,this::showPlayOptions);
+                  addCare(careRow,CircleIcon.MOON,"Сон",1,()->care(1));
+                  add(root,careRow,-2,6);
+                  LinearLayout styleRow=horizontal();styleRow.setGravity(Gravity.CENTER_HORIZONTAL);
+                  addStyle(styleRow,CircleIcon.SHIRT,"Гардероб",()->showShop(false));
+                  addStyle(styleRow,CircleIcon.SCISSORS,"Причёски",()->showShop(true));
+                  add(root,styleRow,-2,0);
+                  updateHome();root.post(()->askNotificationPermission(false));
+              }
+              private void care(int index){
+                  int old=state.level();lastMessage=state.care(index);homeScene.animateAction(index+1);changed(old);
+              }
+              private void showPlayOptions(){
+                  new AlertDialog.Builder(this).setTitle("Поиграть с другом")
+                      .setItems(new String[]{"Поиграть вместе","Поймай звёздочку"},(d,i)->{if(i==0)care(3);else showGame();})
+                      .setNegativeButton("Назад",null).show();
+              }
+              private void addCare(LinearLayout row,int type,String label,int valueIndex,Runnable action){
+                  LinearLayout tile=vertical();tile.setGravity(Gravity.CENTER_HORIZONTAL);
+                  CircleIcon control=icon(type,label,action);tile.addView(control,new LinearLayout.LayoutParams(dp(compact()?48:57),dp(compact()?48:57)));
+                  TextView value=text("",11,TEXT,true);value.setGravity(Gravity.CENTER);careValues[valueIndex]=value;tile.addView(value);
+                  TextView title=text(label,10,MUTED,false);title.setGravity(Gravity.CENTER);tile.addView(title);
+                  weighted(row,tile,-2,0);
+              }
+              private void addStyle(LinearLayout row,int type,String label,Runnable action){
+                  LinearLayout tile=vertical();tile.setGravity(Gravity.CENTER_HORIZONTAL);
+                  CircleIcon control=icon(type,label,action);tile.addView(control,new LinearLayout.LayoutParams(dp(compact()?43:49),dp(compact()?43:49)));
+                  TextView title=text(label,11,TEXT,true);title.setGravity(Gravity.CENTER);tile.addView(title);weighted(row,tile,-2,0);
               }
               private ProgressBar progress(int c){
                   ProgressBar b=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);b.setMax(100);
-                  b.setProgressTintList(ColorStateList.valueOf(c));b.setProgressBackgroundTintList(ColorStateList.valueOf(0xff33384c));return b;
+                  b.setProgressTintList(ColorStateList.valueOf(c));b.setProgressBackgroundTintList(ColorStateList.valueOf(0xffdedee2));return b;
               }
               private void updateHome(){
                   if(!home||homeScene==null||statusText==null)return;
                   float[] vals={state.food,state.energy,state.mood,state.clean};
-                  for(int i=0;i<4;i++){int n=Math.round(vals[i]);meterValues[i].setText(n+"%");meters[i].setProgress(n);}
-                  levelText.setText("Уровень "+state.level()+"  ·  "+state.xp%60+"/60 XP");
+                  for(int i=0;i<4;i++)careValues[i].setText(Math.round(vals[i])+"%");
+                  levelText.setText("Уровень "+state.level());xpText.setText(state.xp%60+" / 60 XP");
                   friendshipBar.setProgress((state.xp%60)*100/60);
-                  emotionText.setText(state.emotion());
-                  statusText.setText(lastMessage.isEmpty()?state.need():lastMessage);
-                  homeScene.setFriend(state.hair,state.outfit,state.room,state.useSprite?homeSprite:null,state.expression());
+                  emotionText.setText(state.emotion());statusText.setText(lastMessage.isEmpty()?state.need():lastMessage);
+                  homeScene.setFriend(state.hair,state.outfit,0,state.useSprite?homeSprite:null,state.expression());
               }
               private void changed(int old){
                   state.save();updateHome();FriendWidget.refreshAll(this);
                   if(state.level()>old)toast("Новый уровень "+state.level()+"! Проверь награды.");
               }
+              private LinearLayout dialogPanel(){LinearLayout panel=vertical();panel.setPadding(dp(16),dp(8),dp(16),dp(12));return panel;}
+              private ScrollView scroll(LinearLayout panel){ScrollView s=new ScrollView(this);s.setFillViewport(false);s.addView(panel);return s;}
           
-              private LinearLayout dialogPanel(){
-                  LinearLayout panel=vertical();panel.setPadding(dp(16),dp(8),dp(16),dp(12));return panel;
-              }
-              private ScrollView scroll(LinearLayout panel){ScrollView s=new ScrollView(this);s.addView(panel);return s;}
               private void showShop(boolean hairShop){
-                  LinearLayout panel=dialogPanel();
-                  add(panel,text("Уровень "+state.level()+" · вещи открываются бесплатно с XP.",13,MUTED,false),-2,11);
-                  if(state.useSprite)add(panel,text("Примерка вернёт тебя к настраиваемому чиби. Импортированный питомец хранится отдельно.",13,ACCENT,false),-2,12);
-                  final AlertDialog dialog=new AlertDialog.Builder(this).setTitle(hairShop?"Парикмахерская":"Гардероб")
-                      .setView(scroll(panel)).setPositiveButton("Закрыть",null).create();
-                  for(int i=0;i<StyleCatalog.NAMES.length;i++){
-                      final int index=i;
-                      int current=hairShop?state.hair:state.outfit;
-                      boolean unlocked=StyleCatalog.unlocked(i,state.level());
-                      LinearLayout card=box(CARD,9);
-                      LinearLayout row=horizontal();
-                      ImageView preview=new ImageView(this);
-                      preview.setImageBitmap(ChibiArt.widgetFrame(hairShop?i:state.hair,hairShop?state.outfit:i,0,ChibiArt.IDLE,0));
-                      preview.setScaleType(ImageView.ScaleType.FIT_CENTER);preview.setBackground(shape(SURFACE,10));
-                      LinearLayout.LayoutParams pl=new LinearLayout.LayoutParams(dp(76),dp(76));pl.rightMargin=dp(10);row.addView(preview,pl);
-                      LinearLayout details=vertical();
-                      details.addView(text(hairShop?StyleCatalog.HAIR[i]:StyleCatalog.CLOTHES[i],15,TEXT,true));
-                      details.addView(text(StyleCatalog.NAMES[i],12,MUTED,false));
-                      details.addView(text("Уровень "+StyleCatalog.LEVELS[i],12,StyleCatalog.COLORS[i],true));
-                      row.addView(details,new LinearLayout.LayoutParams(0,-2,1));
-                      add(card,row,-2,8);
-                      Button choose=button(!unlocked?"Откроется на уровне "+StyleCatalog.LEVELS[i]:
-                          (current==i&&!state.useSprite?"Выбрано":(hairShop?"Выбрать причёску":"Надеть")),unlocked&&current!=i);
-                      if(!unlocked){choose.setEnabled(false);choose.setTextColor(MUTED);}
-                      if(unlocked)choose.setOnClickListener(v->{
-                          if(hairShop)state.hair=index;else state.outfit=index;
-                          state.useSprite=false;homeSprite=null;lastMessage="Как тебе мой новый образ?";
-                          changed(state.level());if(homeScene!=null)homeScene.animateAction(ChibiArt.TOUCH);
-                          dialog.dismiss();
-                      });
-                      add(card,choose,45,0);add(panel,card,-2,9);
+                  home=false;editing=false;screenMode=hairShop?HAIR:WARDROBE;screen(false);
+                  pageHeader(hairShop?"ПАРИКМАХЕРСКАЯ":"ГАРДЕРОБ");
+                  LinearLayout content=vertical();
+                  if(state.useSprite)add(content,text("Выбор образа вернёт настраиваемого чиби.",12,MUTED,false),-2,8);
+                  for(int i=0;i<StyleCatalog.NAMES.length;i+=2){
+                      LinearLayout row=horizontal();row.setGravity(Gravity.TOP);
+                      for(int j=i;j<Math.min(i+2,StyleCatalog.NAMES.length);j++){
+                          final int index=j;boolean unlocked=StyleCatalog.unlocked(j,state.level());
+                          boolean selected=!state.useSprite&&(hairShop?state.hair:state.outfit)==j;
+                          LinearLayout card=catalogCard(hairShop?StyleCatalog.HAIR[j]:StyleCatalog.CLOTHES[j],StyleCatalog.NAMES[j],
+                              ChibiArt.stylePreview(hairShop,j),unlocked,selected,StyleCatalog.LEVELS[j]);
+                          card.setOnClickListener(v->{
+                              if(!unlocked){toast("Откроется на уровне "+StyleCatalog.LEVELS[index]);return;}
+                              if(hairShop)state.hair=index;else state.outfit=index;state.useSprite=false;homeSprite=null;
+                              lastMessage="Как тебе мой новый образ?";state.save();FriendWidget.refreshAll(this);showShop(hairShop);
+                          });
+                          card.setFocusable(true);weighted(row,card,-2,j==i?10:0);
+                      }
+                      add(content,row,-2,12);
                   }
-                  dialog.show();
+                  root.addView(scroll(content),new LinearLayout.LayoutParams(-1,0,1f));
+              }
+          
+              private LinearLayout catalogCard(String title,String pack,Bitmap bitmap,boolean unlocked,boolean selected,int level){
+                  LinearLayout card=vertical();card.setGravity(Gravity.CENTER_HORIZONTAL);card.setPadding(dp(8),dp(8),dp(8),dp(9));
+                  card.setBackground(border(BG,19,selected?TEXT:0xff9a9aa0,selected?2.3f:1.3f));
+                  card.setContentDescription(title+", "+pack+", "+(unlocked?"доступно":"уровень "+level));
+                  FrameLayout art=new FrameLayout(this);
+                  ImageView preview=new ImageView(this);preview.setImageBitmap(bitmap);preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                  art.addView(preview,new FrameLayout.LayoutParams(-1,-1));
+                  if(!unlocked){
+                      CircleIcon lock=new CircleIcon(this,CircleIcon.LOCK,true);lock.setContentDescription("Закрыто");
+                      FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(34),dp(34),Gravity.TOP|Gravity.START);
+                      art.addView(lock,lp);
+                  }
+                  add(card,art,106,5);
+                  TextView t=text(title,13,TEXT,true);t.setGravity(Gravity.CENTER);t.setMaxLines(2);add(card,t,-2,2);
+                  TextView p=text(pack,11,MUTED,false);p.setGravity(Gravity.CENTER);p.setMaxLines(2);add(card,p,-2,5);
+                  TextView status=text(unlocked?(selected?"Выбрано":"Доступно"):"Уровень "+level,11,selected?TEXT:MUTED,true);status.setGravity(Gravity.CENTER);
+                  add(card,status,-2,0);
+                  return card;
               }
               private void showRewards(){
-                  LinearLayout panel=dialogPanel();
-                  add(panel,text("Уровень "+state.level()+" · "+state.xp%60+"/60 XP до следующего.",15,ACCENT,true),-2,12);
+                  home=false;editing=false;screenMode=REWARDS;screen(false);pageHeader("НАГРАДЫ");
+                  LinearLayout content=vertical();
+                  add(content,text("Уровень "+state.level()+" · "+state.xp%60+"/60 XP",14,TEXT,true),-2,11);
                   for(int i=1;i<StyleCatalog.NAMES.length;i++){
                       boolean unlocked=StyleCatalog.unlocked(i,state.level());
-                      LinearLayout card=box(CARD,10),row=horizontal();
-                      ImageView picture=new ImageView(this);
-                      picture.setImageBitmap(ChibiArt.widgetFrame(i,i,0,ChibiArt.IDLE,0));picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                      picture.setBackground(shape(SURFACE,10));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(82),dp(82));
-                      lp.rightMargin=dp(10);row.addView(picture,lp);
-                      LinearLayout info=vertical();info.addView(text("Уровень "+StyleCatalog.LEVELS[i]+" · "+(unlocked?"Открыто":"Закрыто"),12,unlocked?0xff8bdcbf:MUTED,true));
-                      info.addView(text(StyleCatalog.NAMES[i],16,TEXT,true));info.addView(text(StyleCatalog.HAIR[i]+" + "+StyleCatalog.CLOTHES[i],12,MUTED,false));
-                      row.addView(info,new LinearLayout.LayoutParams(0,-2,1));add(card,row,-2,0);add(panel,card,-2,8);
+                      LinearLayout card=box(BG,10);card.setBackground(border(BG,18,0xffa4a4ab,1.2f));
+                      LinearLayout row=horizontal();ImageView preview=new ImageView(this);
+                      preview.setImageBitmap(ChibiArt.widgetFrame(i,i,0,ChibiArt.IDLE,0));preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                      LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(88),dp(88));lp.rightMargin=dp(12);row.addView(preview,lp);
+                      LinearLayout detail=vertical();detail.addView(text("Уровень "+StyleCatalog.LEVELS[i]+" · "+(unlocked?"Открыто":"Закрыто"),12,MUTED,true));
+                      detail.addView(text(StyleCatalog.NAMES[i],16,TEXT,true));
+                      detail.addView(text(StyleCatalog.HAIR[i]+" + "+StyleCatalog.CLOTHES[i],12,MUTED,false));
+                      row.addView(detail,new LinearLayout.LayoutParams(0,-2,1));add(card,row,-2,0);add(content,card,-2,9);
                   }
-                  new AlertDialog.Builder(this).setTitle("Награды").setView(scroll(panel)).setPositiveButton("Закрыть",null).show();
+                  root.addView(scroll(content),new LinearLayout.LayoutParams(-1,0,1f));
               }
           
               private String reply(String input){
@@ -675,7 +666,7 @@ jobs:
               }
           
               private void showSettings(){
-                  String[] labels={"Имя, характер и комната","Добавить виджет 2×2",
+                  String[] labels={"Имя и характер","Добавить виджет 2×2",
                       "Сообщения друга: "+(state.notifications?"включены":"выключены"),
                       "Уведомления Android","Импорт питомца из файла","Вернуться к чиби","Начать заново"};
                   new AlertDialog.Builder(this).setTitle("Настройки").setItems(labels,(d,which)->{
@@ -735,10 +726,10 @@ jobs:
                   }catch(Exception e){toast("Не удалось импортировать. Нужен прозрачный спрайт-лист питомца 1536×1872 или 1536×2288.");}
               }
               private void toast(String message){Toast.makeText(this,message,Toast.LENGTH_SHORT).show();}
-              @Override public void onBackPressed(){if(!home&&editing)showHome();else super.onBackPressed();}
+              @Override public void onBackPressed(){if(screenMode!=HOME&&(state.created||editing))showHome();else super.onBackPressed();}
           }
-          MF_V2_SOURCE_10_EOF
-          cat > "app/src/main/res/xml/friend_widget_info.xml" <<'MF_V2_SOURCE_11_EOF'
+          MF_V3_SOURCE_10_EOF
+          cat > "app/src/main/res/xml/friend_widget_info.xml" <<'MF_V3_SOURCE_11_EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
               android:minWidth="110dp" android:minHeight="110dp"
@@ -747,8 +738,8 @@ jobs:
               android:previewImage="@drawable/ic_friend"
               android:resizeMode="none" android:updatePeriodMillis="1800000"
               android:widgetCategory="home_screen"/>
-          MF_V2_SOURCE_11_EOF
-          cat > "app/src/main/res/layout/friend_widget.xml" <<'MF_V2_SOURCE_12_EOF'
+          MF_V3_SOURCE_11_EOF
+          cat > "app/src/main/res/layout/friend_widget.xml" <<'MF_V3_SOURCE_12_EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:id="@+id/widget_root" android:layout_width="match_parent"
@@ -764,204 +755,259 @@ jobs:
                       android:scaleType="fitCenter" android:contentDescription="Мини-друг"/>
               </ViewFlipper>
               <TextView android:id="@+id/widget_name" android:layout_width="match_parent" android:layout_height="wrap_content"
-                  android:textColor="#F4F0FF" android:textStyle="bold" android:textSize="12sp"
+                  android:textColor="#202027" android:textStyle="bold" android:textSize="12sp"
                   android:maxLines="1" android:ellipsize="end" android:gravity="center" android:text="Mini Friend"/>
               <TextView android:id="@+id/widget_status" android:layout_width="match_parent" android:layout_height="wrap_content"
-                  android:textColor="#D0B9FF" android:textSize="10sp" android:maxLines="1" android:gravity="center" android:text="Нажми"/>
+                  android:textColor="#64646D" android:textSize="10sp" android:maxLines="1" android:gravity="center" android:text="Нажми"/>
           </LinearLayout>
-          MF_V2_SOURCE_12_EOF
-          cat > "app/src/main/res/drawable/widget_bg.xml" <<'MF_V2_SOURCE_13_EOF'
+          MF_V3_SOURCE_12_EOF
+          cat > "app/src/main/res/drawable/widget_bg.xml" <<'MF_V3_SOURCE_13_EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="#E5222038"/><corners android:radius="20dp"/>
-              <stroke android:width="1dp" android:color="#665C88"/>
+              <solid android:color="#F9FFFFFF"/><corners android:radius="20dp"/>
+              <stroke android:width="1dp" android:color="#D5D5DA"/>
           </shape>
-          MF_V2_SOURCE_13_EOF
-          cat > "app/src/main/res/drawable/ic_notification.xml" <<'MF_V2_SOURCE_14_EOF'
+          MF_V3_SOURCE_13_EOF
+          cat > "app/src/main/res/drawable/ic_notification.xml" <<'MF_V3_SOURCE_14_EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
               <path android:fillColor="#FFFFFFFF" android:pathData="M12,21 C9,18 2,13 2,8 C2,2 9,1 12,6 C15,1 22,2 22,8 C22,13 15,18 12,21 Z"/>
           </vector>
-          MF_V2_SOURCE_14_EOF
-          cat > "app/src/main/java/com/iwt/minifriend/StyleCatalog.java" <<'MF_V2_SOURCE_15_EOF'
+          MF_V3_SOURCE_14_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/StyleCatalog.java" <<'MF_V3_SOURCE_15_EOF'
           package com.iwt.minifriend;
           
           final class StyleCatalog {
               static final String[] NAMES={"Базовый","Куроко Тецуя","Акаши Сейджуро","Аомине Дайки","Кагами Тайга","Канеки Кен"};
-              static final String[] HAIR={"Мягкая каштановая","Небесный голубой","Алый пробор","Ночной синий","Красно-чёрный","Серебряный"};
-              static final String[] CLOTHES={"Уютная толстовка","Голубой спорт","Алый капитан","Тёмный баскетбол","Красный форвард","Чёрный плащ"};
+              static final String[] HAIR={"Каштановая","Небесный голубой","Алый","Ночной синий","Красно-чёрный","Серебряный"};
+              static final String[] CLOTHES={"Уютная толстовка","Белая форма №11","Белая форма №4","Чёрная форма №5","Белая форма №10","Тёмный комплект и маска"};
               static final int[] LEVELS={1,2,3,4,5,6};
               static final int[] COLORS={0xffa78bfa,0xff75c9ed,0xffef637a,0xff536cbd,0xffe05565,0xffd5e0e9};
               static int limit(int i){return Math.max(0,Math.min(NAMES.length-1,i));}
               static boolean unlocked(int i,int level){return level>=LEVELS[limit(i)];}
           }
-          MF_V2_SOURCE_15_EOF
-          cat > "app/src/main/java/com/iwt/minifriend/ChibiArt.java" <<'MF_V2_SOURCE_16_EOF'
+          MF_V3_SOURCE_15_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/ChibiArt.java" <<'MF_V3_SOURCE_16_EOF'
           package com.iwt.minifriend;
           
           import android.graphics.*;
           
           final class ChibiArt {
-              static final int IDLE=0, FEED=1, SLEEP=2, WASH=3, PLAY=4, TOUCH=5;
-              static final int[] HAIR_COLORS={0xff77504b,0xff79c9ed,0xffc63f5d,0xff273b69,0xffb52b3a,0xffd7e3ed};
-              static final int[] HAIR_LIGHT={0xffa97968,0xffb0e8ff,0xfff17f93,0xff617cc5,0xffeb6978,0xfff5faff};
-              static final int[] CLOTH={0xff9776d8,0xffdcecf6,0xff31344f,0xff242e50,0xffc94356,0xff252633};
-              static final int[] TRIM={0xffd9c6ff,0xff4b99cb,0xffef637a,0xff627ed9,0xfff2d5d9,0xffb2bac6};
-              private static final int LINE=0xff332d45, SKIN=0xffffd6bd, SKIN_SHADE=0xffedb5aa, PINK=0xfff2a4b7;
+              static final int IDLE=0,FEED=1,SLEEP=2,WASH=3,PLAY=4,TOUCH=5;
+              private static final int INK=0xff25222b;
+              private static final int[] HAIR_TOP={0xff9a7165,0xffa4d8f6,0xffef6370,0xff496ca5,0xffab343e,0xfff0effb};
+              private static final int[] HAIR_LOW={0xff5d3c3b,0xff5591bf,0xffa9253b,0xff20365d,0xff32262f,0xffa7a4be};
+              private static final int[] EYES={0xff6b5871,0xff507c9f,0xff9e3449,0xff456ca2,0xff9a3444,0xffac304a};
+              private static final int[] CLOTH={0xffe6e1f3,0xfffafafa,0xfff4f8fc,0xff252a37,0xfffafafa,0xff292932};
+              private static final int[] TRIM={0xff9d8dbb,0xffb64048,0xff6b9ebf,0xffa6414c,0xffb64048,0xff454653};
               private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
               private void color(int c){p.setColor(c);p.setStyle(Paint.Style.FILL);p.setShader(null);}
               private void oval(Canvas c,float l,float t,float r,float b,int col){
                   color(col);c.drawOval(l,t,r,b,p);
               }
-              private void rr(Canvas c,float l,float t,float r,float b,float rad,int col){
-                  color(col);c.drawRoundRect(l,t,r,b,rad,rad,p);
+              private void ovalStroke(Canvas c,float l,float t,float r,float b,int col,float w){
+                  color(col);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(w);c.drawOval(l,t,r,b,p);p.setStyle(Paint.Style.FILL);
               }
+              private void rr(Canvas c,float l,float t,float r,float b,float rad,int col){color(col);c.drawRoundRect(l,t,r,b,rad,rad,p);}
               private void line(Canvas c,float x,float y,float a,float b,float w,int col){
                   color(col);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(w);c.drawLine(x,y,a,b,p);
               }
               private void path(Canvas c,Path x,int col,boolean outline){
-                  color(col);c.drawPath(x,p);
-                  if(outline){p.setColor(LINE);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.6f);p.setStrokeJoin(Paint.Join.ROUND);c.drawPath(x,p);p.setStyle(Paint.Style.FILL);}
+                  color(col);c.drawPath(x,p);if(outline){p.setColor(INK);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3.2f);p.setStrokeJoin(Paint.Join.ROUND);c.drawPath(x,p);p.setStyle(Paint.Style.FILL);}
               }
               private void arc(Canvas c,float l,float t,float r,float b,float start,float sweep,int col,float width){
-                  color(col);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);p.setStrokeCap(Paint.Cap.ROUND);
-                  c.drawArc(l,t,r,b,start,sweep,false,p);p.setStyle(Paint.Style.FILL);
+                  color(col);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);p.setStrokeCap(Paint.Cap.ROUND);c.drawArc(l,t,r,b,start,sweep,false,p);p.setStyle(Paint.Style.FILL);
               }
-              static void draw(Canvas c,float left,float top,float size,int hair,int outfit,int expression,
-                               int action,float phase,float progress){
-                  ChibiArt a=new ChibiArt();
-                  a.render(c,left,top,size,StyleCatalog.limit(hair),StyleCatalog.limit(outfit),expression,action,phase,progress);
+              private void hairStroke(Canvas c,Path x,int col,float w){
+                  color(col);p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(w);c.drawPath(x,p);p.setStyle(Paint.Style.FILL);
+              }
+              static void draw(Canvas c,float left,float top,float size,int hair,int outfit,int expression,int action,float phase,float progress){
+                  new ChibiArt().render(c,left,top,size,StyleCatalog.limit(hair),StyleCatalog.limit(outfit),expression,action,phase,progress);
               }
           
               private void render(Canvas c,float left,float top,float size,int hair,int outfit,int face,int action,float phase,float progress){
-                  c.save();c.translate(left,top);c.scale(size/200f,size/200f);
-                  float bob=(float)Math.sin(phase*Math.PI*2)*2.1f;
-                  if(action==PLAY)bob-=(float)Math.sin(Math.max(0,Math.min(1,progress))*Math.PI)*16;
-                  if(action==SLEEP){bob+=6;face=1;}
+                  c.save();float scale=size/300f;c.translate(left+(size-240*scale)/2f,top);c.scale(scale,scale);
+                  float bob=(float)Math.sin(phase*Math.PI*2)*2.5f;
+                  if(action==PLAY)bob-=(float)Math.sin(Math.max(0,Math.min(1,progress))*Math.PI)*18;
+                  if(action==SLEEP){bob+=5;face=1;}
                   if(action==TOUCH||action==FEED||action==PLAY)face=0;
-                  oval(c,56,185,144,195,0x35312b43);
+                  int skin=hair==3&&outfit==3?0xffc89a75:0xffffdfc3;
+                  int shade=hair==3&&outfit==3?0xffac755c:0xffe8b39f;
+                  oval(c,72,284,168,292,0x181b1a20);
                   c.translate(0,bob);
-                  int shirt=CLOTH[outfit],trim=TRIM[outfit],pants=outfit==1?0xff526a88:0xff34364c;
-                  // Legs and shoes.
-                  rr(c,77,151,98,184,8,LINE);rr(c,80,151,96,180,7,pants);
-                  rr(c,102,151,123,184,8,LINE);rr(c,104,151,120,180,7,pants);
-                  rr(c,70,176,99,189,6,LINE);rr(c,72,177,97,186,5,0xfff0eff7);
-                  rr(c,101,176,130,189,6,LINE);rr(c,103,177,128,186,5,0xfff0eff7);
-                  line(c,78,180,89,180,2,trim);line(c,111,180,122,180,2,trim);
-                  // Torso.
-                  Path body=new Path();
-                  body.moveTo(77,106);body.quadTo(100,99,123,106);
-                  body.quadTo(133,128,130,158);body.quadTo(100,165,70,158);
-                  body.quadTo(67,129,77,106);body.close();path(c,body,shirt,true);
-                  rr(c,75,151,125,158,3,trim);
-                  if(outfit==0){rr(c,87,135,113,149,7,0xff8064b9);line(c,90,111,93,131,2,trim);line(c,110,111,107,131,2,trim);}
-                  else if(outfit==5){line(c,100,111,100,157,2,trim);rr(c,77,119,84,151,3,0xff35394b);rr(c,116,119,123,151,3,0xff35394b);}
-                  else{line(c,81,120,81,150,3,trim);line(c,119,120,119,150,3,trim);
-                      rr(c,91,126,109,141,3,trim);rr(c,94,129,106,138,2,shirt);}
-                  // Arms, animated independently.
-                  float leftAngle=action==WASH?-24:action==PLAY?-28:0;
-                  float rightAngle=action==TOUCH?-120+(float)Math.sin(phase*6.28)*18:
-                      action==FEED?-116:action==WASH?38:action==PLAY?30:0;
-                  arm(c,75,113,leftAngle,true,shirt,trim);
-                  arm(c,125,113,rightAngle,false,shirt,trim);
-                  rr(c,89,94,111,111,7,LINE);rr(c,91,94,109,109,6,SKIN_SHADE);
-          
-                  // Head silhouette and ears.
-                  oval(c,36,12,164,119,LINE);
-                  oval(c,32,63,53,88,LINE);oval(c,35,65,52,84,SKIN_SHADE);
-                  oval(c,147,63,168,88,LINE);oval(c,148,65,165,84,SKIN_SHADE);
-                  oval(c,40,17,160,116,SKIN);
-                  oval(c,47,83,73,100,PINK);oval(c,127,83,153,100,PINK);
-          
-                  // Eyes and expressions.
-                  int eye=hair==2?0xffb84258:hair==5?0xff677483:0xff3d6c93;
-                  boolean blink=(action==IDLE&&phase>.93f);
-                  if(face==1||blink){
-                      line(c,61,73,82,73,3,LINE);line(c,118,73,139,73,3,LINE);
-                  }else if(face==0){
-                      arc(c,59,64,84,82,200,145,LINE,3.8f);arc(c,116,64,141,82,200,145,LINE,3.8f);
-                  }else{
-                      oval(c,59,62,85,86,0xfffffbf7);oval(c,115,62,141,86,0xfffffbf7);
-                      oval(c,66,63,82,84,LINE);oval(c,118,63,134,84,LINE);
-                      oval(c,68,66,80,82,eye);oval(c,120,66,132,82,eye);
-                      oval(c,68,65,74,71,Color.WHITE);oval(c,120,65,126,71,Color.WHITE);
-                      line(c,59,64,84,64,2.2f,LINE);line(c,116,64,141,64,2.2f,LINE);
-                      if(face==2){line(c,59,57,79,51,2.4f,LINE);line(c,121,51,141,57,2.4f,LINE);}
-                      else if(face==4){line(c,59,52,82,61,3,LINE);line(c,118,61,141,52,3,LINE);}
-                  }
-                  line(c,99,80,97,84,1.8f,SKIN_SHADE);
-                  if(face==2||face==4)arc(c,91,92,109,104,200,140,LINE,2.6f);
-                  else if(face==1)oval(c,95,93,105,101,LINE);
-                  else if(face==0){oval(c,90,91,110,104,LINE);oval(c,94,97,106,103,0xfff38b9f);}
-                  else line(c,94,96,106,96,2.5f,LINE);
-          
-                  // Hair: distinct silhouettes and highlights.
-                  int hc=HAIR_COLORS[hair],hl=HAIR_LIGHT[hair];
-                  Path h=new Path();
-                  switch(hair){
-                      case 1:
-                          h.moveTo(39,70);h.lineTo(27,39);h.lineTo(43,38);h.lineTo(38,23);h.lineTo(58,26);
-                          h.lineTo(69,8);h.lineTo(82,20);h.lineTo(102,5);h.lineTo(116,20);h.lineTo(135,9);
-                          h.lineTo(142,25);h.lineTo(163,22);h.lineTo(159,39);h.lineTo(173,43);
-                          h.lineTo(160,70);h.lineTo(148,51);h.lineTo(136,42);h.lineTo(126,65);h.lineTo(112,44);
-                          h.lineTo(94,59);h.lineTo(84,39);h.lineTo(68,64);h.lineTo(55,47);h.close();break;
-                      case 2:
-                          h.moveTo(37,71);h.quadTo(20,25,58,14);h.quadTo(105,-1,142,14);h.quadTo(171,23,163,72);
-                          h.lineTo(148,56);h.lineTo(136,36);h.lineTo(112,64);h.lineTo(115,40);
-                          h.lineTo(85,62);h.lineTo(90,35);h.lineTo(61,56);h.lineTo(50,72);h.close();break;
-                      case 3:
-                          h.moveTo(40,70);h.lineTo(29,34);h.lineTo(44,23);h.lineTo(54,25);h.lineTo(62,12);h.lineTo(78,15);
-                          h.lineTo(91,6);h.lineTo(107,16);h.lineTo(127,10);h.lineTo(141,24);h.lineTo(158,24);
-                          h.lineTo(172,42);h.lineTo(162,73);h.lineTo(150,54);h.lineTo(140,46);
-                          h.lineTo(123,57);h.lineTo(108,43);h.lineTo(88,59);h.lineTo(76,45);h.lineTo(60,55);h.close();break;
-                      case 4:
-                          h.moveTo(38,70);h.lineTo(25,34);h.lineTo(46,37);h.lineTo(39,17);h.lineTo(62,25);h.lineTo(68,5);
-                          h.lineTo(87,22);h.lineTo(103,4);h.lineTo(119,20);h.lineTo(136,7);h.lineTo(147,24);h.lineTo(168,20);
-                          h.lineTo(161,41);h.lineTo(174,49);h.lineTo(159,72);h.lineTo(145,53);h.lineTo(130,61);
-                          h.lineTo(118,42);h.lineTo(100,54);h.lineTo(93,39);h.lineTo(73,62);h.lineTo(56,44);h.close();break;
-                      case 5:
-                          h.moveTo(37,74);h.quadTo(20,40,43,20);h.quadTo(76,1,112,10);h.quadTo(162,5,171,45);h.lineTo(159,82);
-                          h.lineTo(144,54);h.lineTo(132,75);h.lineTo(117,40);h.lineTo(102,73);h.lineTo(91,39);
-                          h.lineTo(69,66);h.lineTo(59,43);h.lineTo(48,77);h.close();break;
-                      default:
-                          h.moveTo(39,70);h.quadTo(24,36,43,21);h.quadTo(68,1,104,10);h.quadTo(145,3,160,29);
-                          h.quadTo(173,47,161,71);h.lineTo(149,49);h.quadTo(124,29,116,59);h.lineTo(102,41);
-                          h.quadTo(83,38,70,60);h.lineTo(60,42);h.lineTo(48,69);h.close();
-                  }
-                  path(c,h,hc,true);
-                  line(c,64,24,80,18,3,hl); line(c,91,20,110,18,3,hl);line(c,126,20,144,29,3,hl);
-                  if(hair==4){Path dark=new Path();dark.moveTo(119,20);dark.lineTo(136,7);dark.lineTo(147,24);dark.lineTo(157,35);dark.lineTo(130,29);dark.close();path(c,dark,0xff392a37,false);}
-                  // Action effects only for the in-app original chibi.
-                  if(action==FEED){
-                      oval(c,136,97,157,119,0xffef626f);oval(c,148,97,166,119,0xffef626f);
-                      line(c,151,100,151,92,3,0xff3e704f);oval(c,151,90,160,95,0xff70ba84);
-                  }else if(action==WASH){
-                      for(int i=0;i<5;i++){float x=43+i*29;float y=122-(float)Math.sin((progress+i*.17)*6.28)*12;
-                          oval(c,x,y,x+12,y+12,0x90d9f3ff);oval(c,x+3,y+3,x+6,y+6,0xfff1ffff);}
-                  }else if(action==SLEEP){
-                      line(c,157,23,168,23,2,0xffd3c7ff);line(c,168,23,157,36,2,0xffd3c7ff);line(c,157,36,168,36,2,0xffd3c7ff);
-                  }else if(action==TOUCH||action==PLAY){
-                      Path heart=new Path();heart.moveTo(176,65);heart.cubicTo(158,54,164,43,176,50);
-                      heart.cubicTo(187,39,202,52,176,65);path(c,heart,0xfff19ab7,false);
-                  }
+                  // The small rounded body is built independently of the face and hair.
+                  legs(c,skin,shade,outfit);
+                  float lAngle=action==WASH?-24:action==PLAY?-30:0;
+                  float rAngle=action==TOUCH?-130+(float)Math.sin(phase*6.28)*18:
+                      action==FEED?-125:action==WASH?48:action==PLAY?30:0;
+                  arm(c,86,180,lAngle,true,skin,outfit);arm(c,154,180,rAngle,false,skin,outfit);
+                  clothes(c,outfit);
+                  // Small neck and the exaggerated rounded head.
+                  rr(c,104,151,136,177,12,INK);rr(c,107,153,133,173,10,shade);
+                  Path head=new Path();
+                  head.moveTo(37,76);head.cubicTo(32,32,65,16,120,16);head.cubicTo(175,16,208,37,202,79);
+                  head.lineTo(198,126);head.cubicTo(188,152,161,165,120,166);head.cubicTo(78,165,51,152,42,128);head.close();
+                  oval(c,22,101,54,139,INK);oval(c,26,104,52,136,skin);oval(c,33,111,48,127,shade);
+                  oval(c,186,101,218,139,INK);oval(c,188,104,214,136,skin);oval(c,192,111,207,127,shade);
+                  path(c,head,skin,true);
+                  oval(c,50,136,75,146,0x85ec9fa9);oval(c,165,136,190,146,0x85ec9fa9);
+                  face(c,hair,outfit,face,phase,action);
+                  drawHair(c,hair);
+                  if(outfit==5)mask(c);
+                  if(action==FEED){oval(c,177,157,196,177,0xffe9585d);oval(c,188,157,204,177,0xffe9585d);line(c,191,160,193,153,3,0xff477c53);oval(c,192,150,201,156,0xff69b578);}
+                  else if(action==WASH){for(int i=0;i<5;i++){float x=43+i*37,y=178-(float)Math.sin((progress+i*.17)*6.28)*13;oval(c,x,y,x+13,y+13,0x8db8e1fb);ovalStroke(c,x,y,x+13,y+13,0xff79aec8,1.3f);}}
+                  else if(action==SLEEP){line(c,183,45,196,45,2.4f,0xff81818a);line(c,196,45,183,59,2.4f,0xff81818a);line(c,183,59,196,59,2.4f,0xff81818a);}
+                  else if(action==TOUCH||action==PLAY){Path heart=new Path();heart.moveTo(205,73);heart.cubicTo(184,61,191,48,205,55);heart.cubicTo(219,45,230,60,205,73);path(c,heart,0xffe48a9c,false);}
                   c.restore();
               }
           
-              private void arm(Canvas c,float x,float y,float angle,boolean left,int shirt,int trim){
+              private void legs(Canvas c,int skin,int shade,int outfit){
+                  int pants=outfit==1||outfit==4?0xff30303a:outfit==2?0xffe9edf0:0xff33313d;
+                  rr(c,92,239,119,276,12,INK);rr(c,95,241,116,272,10,skin);
+                  rr(c,121,239,148,276,12,INK);rr(c,124,241,145,272,10,skin);
+                  rr(c,87,250,119,260,5,pants);rr(c,121,250,153,260,5,pants);
+                  rr(c,86,271,119,286,8,INK);rr(c,89,273,116,282,6,0xfff7f7f9);
+                  rr(c,121,271,154,286,8,INK);rr(c,124,273,151,282,6,0xfff7f7f9);
+                  line(c,92,277,113,277,2,TRIM[outfit]);line(c,127,277,148,277,2,TRIM[outfit]);
+              }
+              private void arm(Canvas c,float x,float y,float angle,boolean left,int skin,int outfit){
                   c.save();c.rotate(angle,x,y);
-                  float l=left?x-15:x-4,r=left?x+4:x+15;
-                  rr(c,l,y,l+(r-l),y+39,8,LINE);rr(c,l+2,y+2,r-2,y+30,7,shirt);
-                  rr(c,l+2,y+23,r-2,y+31,3,trim);oval(c,l+2,y+27,r-2,y+38,SKIN);
+                  float l=left?x-16:x-2,r=left?x+2:x+16;
+                  Path arm=new Path();arm.moveTo(l+4,y);arm.quadTo(l-7,y+24,l,y+54);arm.quadTo(l+8,y+65,r,y+54);
+                  arm.lineTo(r,y+7);arm.quadTo(r-3,y,l+4,y);arm.close();path(c,arm,skin,true);
+                  if(outfit==0||outfit==5){rr(c,l,y,l+(r-l),y+33,7,CLOTH[outfit]);line(c,l+2,y+31,r-2,y+31,2,TRIM[outfit]);}
+                  else {rr(c,l+1,y+42,r-1,y+49,3,TRIM[outfit]);}
                   c.restore();
+              }
+          
+              private void clothes(Canvas c,int outfit){
+                  int shirt=CLOTH[outfit],trim=TRIM[outfit];
+                  Path shorts=new Path();shorts.moveTo(88,230);shorts.lineTo(152,230);shorts.lineTo(157,256);shorts.lineTo(124,256);
+                  shorts.lineTo(120,248);shorts.lineTo(116,256);shorts.lineTo(83,256);shorts.close();
+                  path(c,shorts,outfit==1||outfit==4?0xffeeeeef:outfit==2?0xffe6edf2:0xff383743,true);
+                  line(c,85,250,114,250,3,trim);line(c,126,250,155,250,3,trim);
+                  Path body=new Path();
+                  body.moveTo(91,167);body.lineTo(105,161);body.quadTo(120,172,135,161);body.lineTo(149,167);
+                  body.quadTo(159,190,155,237);body.quadTo(120,242,85,237);body.quadTo(82,195,91,167);body.close();
+                  path(c,body,shirt,true);
+                  if(outfit==0){
+                      rr(c,103,211,137,228,7,0xffd0c5e1);line(c,107,169,112,194,2,trim);line(c,133,169,128,194,2,trim);
+                      arc(c,103,161,137,182,0,180,trim,3);
+                  }else if(outfit==5){
+                      Path chest=new Path();chest.moveTo(101,165);chest.lineTo(120,184);chest.lineTo(139,165);chest.lineTo(130,236);chest.lineTo(110,236);chest.close();path(c,chest,0xff353542,false);
+                      line(c,120,178,120,237,2,0xffb7bac5);line(c,94,186,90,232,3,trim);line(c,146,186,150,232,3,trim);
+                  }else{
+                      line(c,92,175,89,229,4,trim);line(c,148,175,151,229,4,trim);
+                      line(c,91,235,149,235,3,trim);line(c,106,164,120,179,3,trim);line(c,120,179,134,164,3,trim);
+                      int[] nums={0,11,4,5,10,0};
+                      p.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));p.setTextAlign(Paint.Align.CENTER);p.setTextSize(27);
+                      color(outfit==3?0xffbc6469:0xff2e2b35);c.drawText(String.valueOf(nums[outfit]),120,220,p);
+                      p.setTextAlign(Paint.Align.LEFT);
+                  }
+              }
+          
+              private void face(Canvas c,int hair,int outfit,int mood,float phase,int action){
+                  boolean blink=(action==IDLE&&phase>.94f)||(action==TOUCH&&phase>.82f);
+                  int eye=outfit==5?0xffb52c44:EYES[hair];
+                  if(mood==1||blink){
+                      arc(c,59,116,96,138,20,140,INK,4);arc(c,144,116,181,138,20,140,INK,4);
+                  }else{
+                      for(int i=0;i<2;i++){
+                          float l=i==0?59:144,r=l+37;
+                          oval(c,l,113,r,142,0xfffffdff);oval(c,l+6,115,r-5,141,INK);
+                          oval(c,l+8,119,r-7,139,eye);oval(c,l+12,116,l+21,125,Color.WHITE);
+                          oval(c,r-12,132,r-8,136,0x95ffffff);
+                          line(c,l,114,r,114,4.2f,INK);
+                          if(mood==3||mood==4)line(c,l+2,117,r-2,117,3.8f,INK);
+                      }
+                      if(mood==4){line(c,61,102,92,111,3,INK);line(c,148,111,179,102,3,INK);}
+                      else if(mood==2){line(c,63,106,92,99,2.7f,INK);line(c,148,99,177,106,2.7f,INK);}
+                      else{arc(c,59,99,96,113,205,130,0xff6b5557,2);arc(c,144,99,181,113,205,130,0xff6b5557,2);}
+                  }
+                  line(c,119,140,117,144,1.7f,0xffc49486);
+                  if(mood==2||mood==4)arc(c,110,150,130,162,200,140,INK,2.6f);
+                  else if(mood==1)oval(c,114,149,126,157,INK);
+                  else if(mood==0){arc(c,105,143,135,160,12,156,INK,2.8f);}
+                  else line(c,115,153,125,153,2.1f,INK);
+              }
+          
+              private Path hairPath(int h){
+                  Path x=new Path();
+                  if(h==1){
+                      x.moveTo(32,131);x.lineTo(19,80);x.lineTo(33,50);x.lineTo(12,61);x.lineTo(47,30);x.lineTo(27,25);
+                      x.lineTo(74,21);x.lineTo(62,5);x.lineTo(103,21);x.lineTo(121,1);x.lineTo(130,17);x.lineTo(168,4);
+                      x.lineTo(157,24);x.lineTo(205,23);x.lineTo(190,41);x.lineTo(226,57);x.lineTo(212,64);
+                      x.lineTo(220,108);x.lineTo(203,132);x.lineTo(190,93);x.lineTo(175,107);x.lineTo(160,77);
+                      x.lineTo(141,126);x.lineTo(127,81);x.lineTo(112,114);x.lineTo(100,77);x.lineTo(76,120);
+                      x.lineTo(70,87);x.lineTo(47,116);x.lineTo(43,91);x.close();
+                  }else if(h==2){
+                      x.moveTo(32,130);x.lineTo(19,67);x.lineTo(34,40);x.lineTo(16,45);x.lineTo(56,22);x.lineTo(42,8);
+                      x.lineTo(81,19);x.lineTo(101,3);x.lineTo(111,19);x.lineTo(141,5);x.lineTo(151,21);
+                      x.lineTo(190,11);x.lineTo(177,29);x.lineTo(219,36);x.lineTo(204,56);x.lineTo(224,74);
+                      x.lineTo(208,126);x.lineTo(195,94);x.lineTo(174,77);x.lineTo(161,110);
+                      x.lineTo(142,73);x.lineTo(122,111);x.lineTo(113,81);x.lineTo(88,106);x.lineTo(82,72);
+                      x.lineTo(58,94);x.lineTo(44,125);x.close();
+                  }else if(h==3){
+                      x.moveTo(34,127);x.quadTo(7,79,31,43);x.quadTo(58,8,111,15);x.lineTo(101,3);x.lineTo(131,17);
+                      x.quadTo(185,13,210,56);x.quadTo(230,88,207,130);
+                      x.lineTo(192,104);x.lineTo(179,75);x.lineTo(160,94);x.lineTo(149,65);
+                      x.lineTo(130,92);x.lineTo(119,74);x.lineTo(102,97);x.lineTo(90,83);x.lineTo(65,107);x.lineTo(52,85);x.close();
+                  }else if(h==4){
+                      x.moveTo(28,131);x.lineTo(18,84);x.lineTo(39,44);x.lineTo(8,50);x.lineTo(48,27);x.lineTo(36,8);
+                      x.lineTo(73,22);x.lineTo(83,1);x.lineTo(111,20);x.lineTo(131,2);x.lineTo(144,20);
+                      x.lineTo(184,5);x.lineTo(179,23);x.lineTo(216,20);x.lineTo(200,40);x.lineTo(233,54);
+                      x.lineTo(213,72);x.lineTo(213,132);x.lineTo(194,106);x.lineTo(180,79);x.lineTo(170,116);
+                      x.lineTo(151,92);x.lineTo(142,128);x.lineTo(123,83);x.lineTo(101,118);x.lineTo(86,78);
+                      x.lineTo(68,111);x.lineTo(58,81);x.lineTo(45,133);x.close();
+                  }else if(h==5){
+                      x.moveTo(30,147);x.quadTo(13,93,26,59);x.lineTo(6,63);x.quadTo(44,19,78,13);
+                      x.quadTo(116,-4,148,12);x.quadTo(191,13,222,58);x.lineTo(206,55);x.quadTo(227,95,209,148);
+                      x.lineTo(194,105);x.lineTo(183,125);x.lineTo(163,84);x.lineTo(149,123);x.lineTo(134,68);
+                      x.lineTo(112,131);x.lineTo(95,87);x.lineTo(82,137);x.lineTo(59,89);x.lineTo(40,146);x.close();
+                  }else{
+                      x.moveTo(33,128);x.quadTo(9,78,35,43);x.quadTo(62,10,111,13);x.quadTo(171,5,201,38);x.quadTo(227,70,207,129);
+                      x.lineTo(190,92);x.quadTo(169,70,145,78);x.lineTo(135,113);x.lineTo(117,86);x.quadTo(91,65,80,113);
+                      x.lineTo(65,91);x.lineTo(48,121);x.close();
+                  }
+                  return x;
+              }
+          
+              private void drawHair(Canvas c,int h){
+                  Path x=hairPath(h);
+                  color(HAIR_TOP[h]);p.setShader(new LinearGradient(100,10,100,132,HAIR_TOP[h],HAIR_LOW[h],Shader.TileMode.CLAMP));c.drawPath(x,p);p.setShader(null);
+                  p.setColor(INK);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.8f);p.setStrokeJoin(Paint.Join.ROUND);c.drawPath(x,p);p.setStyle(Paint.Style.FILL);
+                  c.save();c.clipPath(x);
+                  for(int i=0;i<7;i++){
+                      Path strand=new Path();float a=43+i*25;
+                      strand.moveTo(120+(i-3)*6,25);strand.quadTo(a+((i%2==0)?-14:15),47,a,100+i%3*7);
+                      hairStroke(c,strand,HAIR_LOW[h],1.65f);
+                  }
+                  for(int i=0;i<5;i++){float a=48+i*30;oval(c,a,35+(i%3)*3,a+12,40+(i%3)*3,0x60ffffff);}
+                  c.restore();
+              }
+              private void mask(Canvas c){
+                  // A dark fictional mask accessory, kept separate from the hairstyle.
+                  rr(c,131,112,172,140,7,0xff252632);line(c,134,112,181,103,2,INK);
+                  Path m=new Path();m.moveTo(49,142);m.quadTo(120,138,191,142);m.lineTo(176,160);m.quadTo(120,175,64,160);m.close();path(c,m,0xff252632,true);
+                  rr(c,90,147,150,157,3,0xffeeeeef);
+                  for(int i=0;i<6;i++)line(c,97+i*9,148,97+i*9,156,1.2f,0xff555462);
+                  line(c,90,152,150,152,1,0xff555462);
               }
           
               static Bitmap widgetFrame(int hair,int outfit,int expression,int action,int frame){
                   Bitmap b=Bitmap.createBitmap(160,160,Bitmap.Config.ARGB_8888);
-                  Canvas c=new Canvas(b);draw(c,0,1,160,hair,outfit,expression,action,frame/3f,frame/3f);return b;
+                  draw(new Canvas(b),0,1,158,hair,outfit,expression,action,frame/3f,frame/3f);return b;
+              }
+              static Bitmap stylePreview(boolean hair,int index){
+                  Bitmap b=Bitmap.createBitmap(192,156,Bitmap.Config.ARGB_8888);
+                  Canvas c=new Canvas(b);ChibiArt a=new ChibiArt();index=StyleCatalog.limit(index);
+                  if(hair){c.translate(5,20);c.scale(.78f,.78f);a.drawHair(c,index);}
+                  else{c.translate(-30,-176);c.scale(1.05f,1.2f);a.clothes(c,index);}
+                  return b;
               }
           }
-          MF_V2_SOURCE_16_EOF
-          cat > "app/src/main/java/com/iwt/minifriend/SpriteAtlas.java" <<'MF_V2_SOURCE_17_EOF'
+          MF_V3_SOURCE_16_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/SpriteAtlas.java" <<'MF_V3_SOURCE_17_EOF'
           package com.iwt.minifriend;
           
           import android.content.Context;
@@ -1012,8 +1058,8 @@ jobs:
                   return img;
               }
           }
-          MF_V2_SOURCE_17_EOF
-          cat > "app/src/main/java/com/iwt/minifriend/ReminderReceiver.java" <<'MF_V2_SOURCE_18_EOF'
+          MF_V3_SOURCE_17_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/ReminderReceiver.java" <<'MF_V3_SOURCE_18_EOF'
           package com.iwt.minifriend;
           
           import android.Manifest;
@@ -1078,8 +1124,8 @@ jobs:
                   schedule(context);
               }
           }
-          MF_V2_SOURCE_18_EOF
-          cat > "app/src/main/java/com/iwt/minifriend/FriendWidget.java" <<'MF_V2_SOURCE_19_EOF'
+          MF_V3_SOURCE_18_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/FriendWidget.java" <<'MF_V3_SOURCE_19_EOF'
           package com.iwt.minifriend;
           
           import android.app.PendingIntent;
@@ -1136,7 +1182,73 @@ jobs:
                   }else super.onReceive(c,intent);
               }
           }
-          MF_V2_SOURCE_19_EOF
+          MF_V3_SOURCE_19_EOF
+          cat > "app/src/main/java/com/iwt/minifriend/CircleIcon.java" <<'MF_V3_SOURCE_20_EOF'
+          package com.iwt.minifriend;
+          
+          import android.content.Context;
+          import android.graphics.*;
+          import android.view.View;
+          
+          final class CircleIcon extends View {
+              static final int FOOD=0,WATER=1,GAME=2,MOON=3,SHIRT=4,SCISSORS=5,GEAR=6,BACK=7,CHAT=8,LOCK=9;
+              private static final int INK=0xff25222b;
+              private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final int type;private boolean outer=true;
+              CircleIcon(Context context,int type,boolean outer){super(context);this.type=type;this.outer=outer;setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+              private void pen(int color,float width){p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);}
+              private void fill(int color){p.setColor(color);p.setStyle(Paint.Style.FILL);}
+              private void line(Canvas c,float x,float y,float a,float b){c.drawLine(x,y,a,b,p);}
+              private void circle(Canvas c,float x,float y,float r){c.drawCircle(x,y,r,p);}
+              private void path(Canvas c,float... xy){Path a=new Path();a.moveTo(xy[0],xy[1]);for(int i=2;i<xy.length;i+=2)a.lineTo(xy[i],xy[i+1]);c.drawPath(a,p);}
+              @Override protected void onDraw(Canvas c){
+                  super.onDraw(c);float size=Math.min(getWidth(),getHeight());if(size==0)return;
+                  c.save();c.translate((getWidth()-size)/2,(getHeight()-size)/2);c.scale(size/64f,size/64f);pen(INK,2.1f);
+                  if(outer){fill(isPressed()?0xffededf0:Color.WHITE);circle(c,32,32,29);pen(INK,2.3f);circle(c,32,32,28.5f);}
+                  pen(INK,2.4f);
+                  switch(type){
+                      case FOOD:{
+                          Path a=new Path();a.moveTo(17,29);a.cubicTo(17,17,47,17,47,29);a.close();c.drawPath(a,p);
+                          c.drawRoundRect(15,32,49,38,3,3,p);c.drawRoundRect(18,42,46,48,3,3,p);
+                          fill(INK);circle(c,25,24,1);circle(c,32,22,1);circle(c,39,24,1);break;
+                      }
+                      case WATER:{
+                          Path a=new Path();a.moveTo(32,14);a.cubicTo(29,23,19,31,19,39);a.cubicTo(19,55,45,55,45,39);a.cubicTo(45,31,35,23,32,14);a.close();c.drawPath(a,p);
+                          c.drawArc(24,33,39,46,100,75,false,p);break;
+                      }
+                      case GAME:{
+                          Path a=new Path();a.moveTo(22,21);a.quadTo(14,22,11,45);a.quadTo(13,51,19,46);a.lineTo(26,38);a.lineTo(38,38);a.lineTo(45,46);a.quadTo(51,51,53,45);a.quadTo(50,22,42,21);a.close();c.drawPath(a,p);
+                          line(c,20,28,20,38);line(c,15,33,25,33);fill(INK);circle(c,43,29,1.8f);circle(c,48,34,1.8f);circle(c,38,34,1.8f);circle(c,43,39,1.8f);break;
+                      }
+                      case MOON:{
+                          Path a=new Path();a.moveTo(41,13);a.cubicTo(21,15,14,30,22,43);a.cubicTo(29,52,40,52,47,47);a.cubicTo(29,43,25,24,41,13);a.close();c.drawPath(a,p);break;
+                      }
+                      case SHIRT:{
+                          c.drawArc(27,10,37,20,170,235,false,p);line(c,32,20,32,24);line(c,32,24,13,35);line(c,32,24,51,35);
+                          Path a=new Path();a.moveTo(23,28);a.lineTo(15,36);a.lineTo(23,42);a.lineTo(27,37);a.lineTo(27,52);a.lineTo(42,52);a.lineTo(42,37);a.lineTo(46,42);a.lineTo(54,36);a.lineTo(45,28);a.quadTo(35,34,23,28);a.close();c.drawPath(a,p);break;
+                      }
+                      case SCISSORS:{
+                          circle(c,23,42,8);circle(c,41,42,8);line(c,27,36,47,14);line(c,37,36,17,14);break;
+                      }
+                      case GEAR:{
+                          Path a=new Path();for(int i=0;i<32;i++){double ang=i*Math.PI/16;float r=(i%4==0||i%4==3)?19:23;float x=32+(float)Math.cos(ang)*r,y=32+(float)Math.sin(ang)*r;if(i==0)a.moveTo(x,y);else a.lineTo(x,y);}a.close();c.drawPath(a,p);circle(c,32,32,8);break;
+                      }
+                      case BACK:{
+                          line(c,17,32,47,32);path(c,27,22,17,32,27,42);break;
+                      }
+                      case CHAT:{
+                          Path a=new Path();a.moveTo(17,19);a.quadTo(12,19,12,25);a.lineTo(12,40);a.quadTo(12,46,18,46);a.lineTo(21,46);a.lineTo(16,54);a.lineTo(30,46);a.lineTo(46,46);a.quadTo(52,46,52,40);a.lineTo(52,25);a.quadTo(52,19,46,19);a.close();c.drawPath(a,p);fill(INK);circle(c,23,33,1.9f);circle(c,32,33,1.9f);circle(c,41,33,1.9f);break;
+                      }
+                      case LOCK:{
+                          fill(Color.WHITE);c.drawRoundRect(18,29,46,49,4,4,p);pen(INK,2.7f);
+                          c.drawRoundRect(18,29,46,49,4,4,p);c.drawArc(24,13,40,37,180,180,false,p);line(c,24,25,24,29);line(c,40,25,40,29);line(c,32,37,32,42);break;
+                      }
+                  }
+                  c.restore();
+              }
+              @Override public boolean performClick(){return super.performClick();}
+          }
+          MF_V3_SOURCE_20_EOF
       - name: Verify Android SDK
         run: |
           test -d "$ANDROID_HOME/platforms/android-35"
@@ -1144,11 +1256,11 @@ jobs:
       - name: Build APK
         run: |
           gradle --no-daemon :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk Mini-Friend-v2.apk
+          cp app/build/outputs/apk/debug/app-debug.apk Mini-Friend-v3.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Mini-Friend-APK-v2
-          path: Mini-Friend-v2.apk
+          name: Mini-Friend-APK-v3
+          path: Mini-Friend-v3.apk
           if-no-files-found: error
           retention-days: 30
