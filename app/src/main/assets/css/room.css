@@ -1,0 +1,182 @@
+.room {
+    position: relative;
+    height: 340px;
+    overflow: hidden;
+    border-radius: 22px;
+    border: 1px solid #48505c;
+    background: #55595f;
+    margin: 15px 0;
+}
+
+.wall {
+    position: absolute;
+    inset: 0 0 29%;
+    background: linear-gradient(110deg,
+        #555b61, #80858a, #51575d);
+}
+
+.wall::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+        ellipse at 50% 0%, #fff3, transparent 70%);
+}
+
+.floor {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 29%;
+    border-top: 6px solid #3b4146;
+    background: repeating-linear-gradient(
+        100deg, #555a60 0 2px, #696e73 3px 44px);
+}
+
+.room[data-level="1"] .wall {
+    background: linear-gradient(110deg,#99998e,#c0bdb0,#898b82);
+}
+
+.room[data-level="2"] .wall {
+    background: linear-gradient(110deg,#b6a48c,#e2d7b8,#c5b29b);
+}
+
+.room[data-level="3"] .wall {
+    background: linear-gradient(110deg,#637c86,#aac4c7,#718e96);
+}
+
+.room[data-level="4"] .wall {
+    background: linear-gradient(110deg,#728097,#c0c6d6,#8295ac);
+}
+
+.room:not([data-level="0"]) .floor {
+    background: repeating-linear-gradient(
+        100deg,#987351 0 2px,#bc9871 3px 45px);
+}
+
+.room-label {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: #1d222bc9;
+    padding: 8px 12px;
+    border-radius: 10px;
+    z-index: 4;
+    font-size: 11px;
+}
+
+.friend {
+    position: absolute;
+    width: 145px;
+    height: 190px;
+    bottom: 23px;
+    left: 50%;
+    transform: translateX(-50%);
+    transition: left .85s linear;
+    z-index: 5;
+}
+
+.friend canvas { width: 100%; height: 100%; }
+
+.friend::before {
+    content: "";
+    background: #0004;
+    border-radius: 50%;
+    position: absolute;
+    bottom: 5px;
+    left: 25px;
+    width: 95px;
+    height: 12px;
+    filter: blur(4px);
+    z-index: -1;
+}
+
+.room-window {
+    position: absolute;
+    width: 100px;
+    height: 110px;
+    top: 35px;
+    left: 22px;
+    border: 7px solid #906d52;
+    background: linear-gradient(#85b6d6,#f3e5b4);
+    box-shadow: 5px 5px 10px #0003;
+}
+
+.room-window::before {
+    content: "";
+    position: absolute;
+    left: calc(50% - 3px);
+    width: 6px;
+    height: 100%;
+    background: #906d52;
+}
+
+.furniture {
+    position: absolute;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.rug {
+    width: 160px;
+    height: 45px;
+    bottom: 8px;
+    left: calc(50% - 80px);
+    border-radius: 10px;
+    background: #a66c64;
+    border: 4px double #f1b6a0;
+    transform: skewX(-15deg);
+}
+
+.plant {
+    bottom: 35px;
+    left: 12px;
+    font-size: 56px;
+}
+
+.poster {
+    width: 55px;
+    height: 72px;
+    right: 24px;
+    top: 51px;
+    border: 6px solid #d5c9b3;
+    background: radial-gradient(
+        circle,#e4ad55 0 30%,#2b3546 32%);
+}
+
+.bed {
+    width: 110px;
+    height: 70px;
+    bottom: 38px;
+    right: 12px;
+    background: #8496ac;
+    border: 6px solid #634a37;
+    border-radius: 8px;
+}
+
+.bed::before {
+    content: "";
+    position: absolute;
+    width: 35px;
+    height: 25px;
+    border-radius: 6px;
+    background: #e8dfd2;
+    left: 4px;
+    top: 4px;
+}
+
+.desk {
+    width: 90px;
+    height: 54px;
+    left: 12px;
+    bottom: 38px;
+    border-top: 9px solid #98694a;
+    border-left: 6px solid #5b4534;
+    border-right: 6px solid #5b4534;
+}
+
+.lamp {
+    right: 16px;
+    bottom: 52px;
+    font-size: 58px;
+}

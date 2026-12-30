@@ -1,0 +1,22 @@
+.lf-screen{max-width:680px;margin:0 auto}
+.lf-hero{display:flex;align-items:center;gap:14px;padding:12px}
+.lf-hero canvas{width:88px;height:110px;flex-shrink:0}
+.lf-hero h1{margin:4px 0}
+#lf-state{color:var(--accent);font-size:13px;font-weight:650}
+.lf-setup[hidden]{display:none}
+.lf-setup p{font-size:13px;line-height:1.45}
+.lf-buttons{display:flex;gap:8px;margin:8px 0}
+.lf-buttons>button{flex:1;min-width:0;overflow-wrap:anywhere}
+.lf-dialog{min-height:180px;max-height:42vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.lf-message{padding:10px 13px;border-radius:14px;max-width:91%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.45}
+.lf-user{background:#3a3127;color:#ffe7c0;align-self:flex-end}
+.lf-buddy{background:#343e4a;align-self:flex-start}
+.lf-screen textarea,.lf-screen input:not([type=checkbox]):not([type=range]){
+    width:100%;font:inherit;background:#171c24;color:white;padding:11px;border:1px solid var(--line);border-radius:11px;resize:vertical;box-sizing:border-box
+}
+.lf-screen label{display:block;color:var(--muted);font-size:13px;margin:14px 0}
+.lf-screen label input,.lf-screen label textarea{margin-top:5px}
+.lf-screen .lf-check{display:flex;align-items:center;gap:8px}
+.lf-screen input[type=range]{display:block;width:100%;accent-color:var(--accent)}
+.lf-screen summary{font-weight:700;cursor:pointer}
+.lf-notice{font-size:13px;color:var(--accent);overflow-wrap:anywhere}

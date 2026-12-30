@@ -1,0 +1,17 @@
+const fs=require("node:fs");
+const vm=require("node:vm");
+const assert=require("node:assert/strict");
+const code=fs.readFileSync("app/src/main/assets/js/local-friend.js","utf8");
+const store=new Map();
+const sandbox={window:{},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}};
+vm.createContext(sandbox);
+vm.runInContext(code,sandbox);
+vm.runInContext("lfProfile('kuroko').userName='Паша';lfHistory('kuroko').push({role:'user',text:'Привет'});lfSave();",sandbox);
+const result=JSON.parse(store.get("mf-local-friend-v1"));
+assert.equal(result.profiles.kuroko.userName,"Паша");
+assert.equal(result.logs.kuroko.length,1);
+vm.runInContext("lfProfile('kagami').memory=false;lfHistory('kagami').push({role:'user',text:'временная реплика'});lfSave();",sandbox);
+assert.equal(JSON.parse(store.get("mf-local-friend-v1")).logs.kagami,undefined);
+assert.equal(vm.runInContext("lfHistory('kagami').length",sandbox),1);
+assert.equal(vm.runInContext("lfReady()",sandbox),false);
+console.log("Local friend memory tests passed");

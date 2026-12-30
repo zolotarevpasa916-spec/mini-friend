@@ -1,0 +1,47 @@
+name: Build Mini Friend v6 AI
+
+on:
+  push:
+    branches: [local-ai-v6]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Prepare sprite atlas
+        run: |
+          python3 -m pip install --quiet Pillow
+          mkdir -p app/src/main/assets/sprites
+          cp -a assets/sprites/. app/src/main/assets/sprites/
+          python3 tools/sprite_atlas.py
+      - name: Check JavaScript and economy
+        run: |
+          find app/src/main/assets/js -name '*.js' -print0 | xargs -0 -n 1 node --check
+          node tests/model.test.js
+          node tests/local-friend.test.js
+      - name: Assemble APK
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Package
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Mini-Friend-v6-AI.apk
+          zip -qr Mini-Friend-v6-Source.zip settings.gradle build.gradle gradle.properties app/build.gradle app/src tools tests README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mini-Friend-v6-AI-APK
+          path: Mini-Friend-v6-AI.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mini-Friend-v6-Source
+          path: Mini-Friend-v6-Source.zip

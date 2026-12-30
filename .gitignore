@@ -1,0 +1,9 @@
+.gradle/
+**/build/
+local.properties
+*.apk
+*.litertlm
+*.zip
+app/src/main/assets/js/atlas-data.js
+app/src/main/assets/atlas.json
+app/src/main/assets/sprites/
